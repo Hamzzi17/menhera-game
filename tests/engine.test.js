@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  INITIAL_STATS, clamp, applyChoice, applyFlag, matches, resolveNext,
+  lineText, getLines, expressionAt, reactionExpression, mania,
+} from "../src/lib/engine.js";
+
+test("clamp: 0~100 범위로 자른다", () => {
+  assert.equal(clamp(-5), 0);
+  assert.equal(clamp(130), 100);
+  assert.equal(clamp(42), 42);
+});
+
+test("applyChoice: 수치를 더하되 0~100을 넘지 않는다", () => {
+  const next = applyChoice({ affection: 95, obsession: 5, anxiety: 50 }, { affection: 10, obsession: -10, anxiety: 3 });
+  assert.deepEqual(next, { affection: 100, obsession: 0, anxiety: 53 });
+});
+
+test("applyFlag: flag 는 한 번만 기록한다", () => {
+  assert.deepEqual(applyFlag([], { flag: "promise" }), ["promise"]);
+  assert.deepEqual(applyFlag(["promise"], { flag: "promise" }), ["promise"]);
+  assert.deepEqual(applyFlag(["a"], {}), ["a"]);
+});
+
+test("matches: Gte / Lte / hasFlags 를 모두 만족해야 true", () => {
+  const stats = { affection: 80, obsession: 40, anxiety: 30 };
+  assert.ok(matches({ affectionGte: 80, anxietyLte: 30 }, stats));
+  assert.ok(!matches({ affectionGte: 81 }, stats));
+  assert.ok(matches({ hasFlags: ["a"] }, stats, ["a", "b"]));
+  assert.ok(!matches({ hasFlags: ["a", "c"] }, stats, ["a"]));
+  assert.ok(matches({}, stats)); // 조건이 없으면 항상 true (기본 엔딩용)
+});
+
+test("resolveNext: 문자열은 그대로, 분기는 조건에 맞는 곳으로", () => {
+  assert.equal(resolveNext("cafe", INITIAL_STATS), "cafe");
+  const next = { branches: [{ if: { obsessionGte: 70 }, to: "high" }], default: "low" };
+  assert.equal(resolveNext(next, { ...INITIAL_STATS, obsession: 70 }), "high");
+  assert.equal(resolveNext(next, { ...INITIAL_STATS, obsession: 69 }), "low");
+});
+
+test("lineText: 집착도에 따라 변형 대사를 쓴다 (경계값 70, 90)", () => {
+  const line = { t: "기본", mid: "중간", high: "높음" };
+  assert.equal(lineText(line, { obsession: 69 }), "기본");
+  assert.equal(lineText(line, { obsession: 70 }), "중간");
+  assert.equal(lineText(line, { obsession: 90 }), "높음");
+  assert.equal(lineText({ t: "기본" }, { obsession: 99 }), "기본"); // 변형이 없으면 기본
+});
+
+test("getLines: if 조건이 맞는 줄만 남긴다", () => {
+  const event = { lines: [{ t: "a" }, { t: "b", if: { hasFlags: ["x"] } }] };
+  assert.equal(getLines(event, INITIAL_STATS, []).length, 1);
+  assert.equal(getLines(event, INITIAL_STATS, ["x"]).length, 2);
+});
+
+test("expressionAt: 나레이션 줄은 직전 표정을 유지한다", () => {
+  const lines = [{ e: "sad" }, {}, {}];
+  assert.equal(expressionAt(lines, 2), "sad");
+  assert.equal(expressionAt([{}], 0), "normal");
+});
+
+test("reactionExpression", () => {
+  assert.equal(reactionExpression({ affection: 10 }, { anxiety: 0 }), "happy");
+  assert.equal(reactionExpression({ affection: -15 }, { anxiety: 60 }), "cry");
+  assert.equal(reactionExpression({ affection: -15 }, { anxiety: 10 }), "angry");
+  assert.equal(reactionExpression({ affection: 0 }, { anxiety: 10 }), "normal");
+});
+
+test("mania: 집착과 불안의 평균(반올림)", () => {
+  assert.equal(mania({ obsession: 30, anxiety: 20 }), 25);
+  assert.equal(mania({ obsession: 31, anxiety: 20 }), 26);
+});

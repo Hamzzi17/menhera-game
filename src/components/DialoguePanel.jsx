@@ -1,0 +1,44 @@
+import Dialogue from "./Dialogue";
+
+// 화면 아래 대사 영역: AI 반응 / 일반 대사창 / 안내 문구
+
+function DialoguePanel({
+  locked,
+  reaction,        // AI 반응 { loading, text, chat } 또는 null
+  reactionKey,
+  onReactionDone,
+  line,            // 대사창에 보여 줄 줄 { speaker, text, key } 또는 null
+  onLineComplete,
+  hint,            // 'continue' | 'sending' | 'ring' | null
+  onContinue,
+}) {
+  const sceneReaction = reaction && !reaction.chat ? reaction : null;
+
+  return (
+    <div className={`panel ${locked ? "locked" : ""}`}>
+
+      {sceneReaction?.loading && (
+        <div className="dialogue">
+          <div className="speaker">한소율</div>
+          <div className="dialogue-text loading">…</div>
+        </div>
+      )}
+
+      {sceneReaction && !sceneReaction.loading && (
+        <Dialogue speaker="한소율" text={sceneReaction.text} onComplete={onReactionDone} key={reactionKey} />
+      )}
+
+      {line && (
+        <Dialogue speaker={line.speaker} text={line.text} onComplete={onLineComplete} key={line.key} />
+      )}
+
+      {hint === "continue" && (
+        <button className="chat-hint" onClick={onContinue}>▼ 눌러서 계속</button>
+      )}
+      {hint === "sending" && <div className="chat-hint static">전송 중…</div>}
+      {hint === "ring" && <div className="chat-hint static">📞 전화가 왔습니다. 폰에서 수락을 눌러 주세요.</div>}
+    </div>
+  );
+}
+
+export default DialoguePanel;

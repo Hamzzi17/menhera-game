@@ -1,0 +1,78 @@
+import { useEffect, useState } from "react";
+import { ENDINGS } from "../data/endings";
+import Background from "../art/Backgrounds";
+import Character from "./Character";
+
+function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
+  const unlocked = Object.keys(records.endings).length;
+
+  // 서버에 API 키가 있을 때만 AI 대사 모드를 보여 준다. (정적 호스팅이나 키가 없는 환경에서는 숨김)
+  const [aiAvailable, setAiAvailable] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/status")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && setAiAvailable(Boolean(d?.ai)))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  return (
+    <div className="game title-screen">
+
+      <div className="title-art">
+        <Background bg="chat" />
+        <div className="title-char">
+          <Character expression="cute" outfit="jirai" phone />
+        </div>
+        <span className="decor-text left">愛してる</span>
+        <span className="decor-text right">私を見て</span>
+        <div className="vignette" />
+      </div>
+
+      <div className="title-body">
+
+        <p className="title-sub">♡ 멘헤라 여자친구 연애 시뮬레이션 ♡</p>
+
+        <h1>불안형여친 한소율과의 하루</h1>
+
+        <div className="title-actions">
+
+          <button className="restart" onClick={onStart}>
+            시작하기
+          </button>
+
+          <button className="ghost" onClick={onGallery}>
+            엔딩 도감 ({unlocked}/{ENDINGS.length})
+          </button>
+
+        </div>
+
+        {aiAvailable && (
+          <>
+        <label className="ai-toggle">
+
+          <input
+            type="checkbox"
+            checked={aiMode}
+            onChange={(e) => onToggleAi(e.target.checked)}
+          />
+
+          AI 대사 모드 (Claude가 내 선택에 반응하는 소율의 대사를 만들어요)
+
+        </label>
+
+        <p className="title-note">
+          AI 모드는 <code>.env</code> 파일에 API 키가 있어야 동작하고,
+          실패하면 기본 대사로 이어집니다.
+        </p>
+          </>
+        )}
+
+      </div>
+
+    </div>
+  );
+}
+
+export default Title;

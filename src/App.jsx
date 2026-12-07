@@ -1,0 +1,523 @@
+import { useEffect, useRef, useState } from "react";
+
+import story from "./data/story.js";
+import { getEnding } from "./data/endings.js";
+import { CONTACTS } from "./data/contacts.js";
+
+import {
+  INITIAL_STATS, applyChoice, applyFlag, clamp, expressionAt, getLines,
+  lineText, reactionExpression, resolveNext,
+} from "./lib/engine.js";
+import { parseClock, stamp } from "./lib/clock.js";
+import { buildChatItems, itemsOf, lastSoyulText } from "./lib/chat.js";
+import { fetchReaction } from "./lib/ai.js";
+import { loadRecords, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
+import { TIMING } from "./config.js";
+
+import { useGauge } from "./hooks/useGauge";
+import { useStorm } from "./hooks/useStorm";
+import { useCall } from "./hooks/useCall";
+import { usePhone } from "./hooks/usePhone";
+import { useAutoAdvance } from "./hooks/useAutoAdvance";
+
+import Scene from "./components/Scene";
+import DialoguePanel from "./components/DialoguePanel";
+import EndingScreen from "./components/EndingScreen";
+import Choices from "./components/Choices";
+import Title from "./components/Title";
+import Gallery from "./components/Gallery";
+import BubbleStorm from "./components/BubbleStorm";
+import { ChatPhone, CallPhone, BrowsePhone, NotifyPhone } from "./components/phone/index.jsx";
+import { HudButtons, StatMenu, StatGauge } from "./components/Hud";
+
+// 스타일은 아래 순서대로 쌓인다 (뒤 파일이 앞 파일의 규칙을 덮어쓴다)
+import "./styles/base-scene.css";
+import "./styles/dialogue-buttons.css";
+import "./styles/screens.css";
+import "./styles/effects-hud.css";
+import "./styles/phone.css";
+import "./styles/stage-layout.css";
+
+
+// App 은 "어느 화면인지"와 "한 판의 진행 상태"만 들고 있다.
+// 휴대폰·전화·폭주 연출·게이지처럼 따로 떼어 낼 수 있는 상태는 hooks/ 에,
+// 화면 계산(시각, 말풍선 만들기)은 lib/ 에 있다.
+
+const lastIndex = (list) => list.length - 1;
+
+function App() {
+
+  // ---------- 화면 / 저장 기록 ----------
+
+  const [screen, setScreen] = useState("title"); // title | play | gallery
+  const [records, setRecords] = useState(loadRecords);
+  const aiMode = records.settings.aiMode;
+
+
+  // ---------- 한 판의 진행 상태 ----------
+
+  const [currentId, setCurrentId] = useState("start");
+  const [stats, setStats] = useState(INITIAL_STATS);
+  const [history, setHistory] = useState([]);
+  const [flags, setFlags] = useState([]);
+  const [lineIndex, setLineIndex] = useState(0);            // 지금 사건에서 몇 번째 대사인지
+  const [dialogueFinished, setDialogueFinished] = useState(false); // 대사를 다 봤으면 선택지를 띄운다
+  const [reaction, setReaction] = useState(null);           // AI 반응 대사 { loading, text, expression, nextId, chat }
+  const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장
+  const [playId, setPlayId] = useState(0);
+  const [isNewEnding, setIsNewEnding] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const requestRef = useRef(0);    // 늦게 도착한 AI 응답을 무시하기 위한 번호표
+  const recordedRef = useRef(-1);  // 같은 판의 엔딩을 두 번 기록하지 않기 위한 표시
+
+
+  // ---------- 지금 사건에서 파생되는 값 ----------
+
+  const current = story[currentId];
+  const clock = parseClock(current);
+
+  const mode = current.mode ?? "scene"; // scene | chat | call
+  const isChat = mode === "chat";
+  const isCall = mode === "call";
+  const withPhone = isChat || isCall;
+
+  const lines = getLines(current, stats, flags);
+  const ending = current.endingCheck ? getEnding(stats, flags) : null;
+
+  // 전화: 맨 앞의 나레이션은 '수신 중' 화면에서 보여 준다
+  const firstSpoken = lines.findIndex((l) => l.s !== "나레이션");
+  const ringCount = isCall ? (firstSpoken === -1 ? lines.length : firstSpoken) : 0;
+
+
+  // ---------- 상태 훅 ----------
+
+  const { gauge, showGauge, clearGauge } = useGauge();
+  const call = useCall();
+  const phone = usePhone({
+    notify: current.notify,
+    active: withPhone,
+    lineIndex,
+    clock,
+    eventKey: `${playId}-${currentId}`,
+  });
+
+  const ringing = isCall && (call.phase === "ring" || call.phase === "lock");
+
+  const lineNo = Math.min(lineIndex, Math.max(lines.length - 1, 0));
+  const shownNo = ringing ? Math.min(lineNo, Math.max(ringCount - 1, 0)) : lineNo;
+  const line = lines[shownNo];
+  const lineExpression = line ? expressionAt(lines, shownNo) : "normal";
+
+  const curLine = lines[lineNo];
+  const curIsNarr = curLine?.s === "나레이션";
+  const curIsStorm = isChat && curLine?.fx === "storm";
+  const isLastLine = lineNo >= lastIndex(lines);
+
+  const locked = menuOpen || phone.isOpen;
+
+  const advanceLine = () => {
+    if (isLastLine) setDialogueFinished(true);
+    else setLineIndex(lineNo + 1);
+  };
+
+  const stormOn = curIsStorm && !sending && !reaction && !dialogueFinished;
+
+  const storm = useStorm({
+    on: stormOn,
+    stormKey: `${playId}-${currentId}-${lineNo}`,
+    onCover: () => phone.setSoyulUnread(99),
+    onFinish: advanceLine,
+  });
+
+  // 나레이션은 대사창으로, 소율의 말은 폰으로 (폰 쪽은 저절로 이어진다)
+  const autoPlay = ((isChat && !curIsNarr) || (isCall && call.phase === "active" && !curIsNarr)) && !ending;
+
+  useAutoAdvance({
+    enabled: autoPlay && !curIsStorm && !reaction && !sending && !locked && !dialogueFinished && Boolean(curLine),
+    delay: curLine
+      ? TIMING.autoPlayBaseMs + Math.min(TIMING.autoPlayMaxExtraMs, lineText(curLine, stats).length * TIMING.autoPlayPerCharMs)
+      : 0,
+    resetKey: `${playId}-${currentId}-${lineNo}-${call.phase}`,
+    onAdvance: advanceLine,
+  });
+
+
+  // ---------- 엔딩에 도착하면 기록 저장 ----------
+
+  useEffect(() => {
+    if (!ending || recordedRef.current === playId) return;
+
+    recordedRef.current = playId;
+
+    const result = recordPlay(records, {
+      endingId: ending.id,
+      stats,
+      choices: history.map((h) => `${h.event}:${h.index + 1}`),
+    });
+
+    setRecords(result.records);
+    setIsNewEnding(result.isNew);
+  }, [ending, playId, records, stats, history]);
+
+
+  // ---------- 게임 시작 / 타이틀 ----------
+
+  function resetPlayUi() {
+    phone.reset();
+    call.reset();
+    storm.reset();
+    clearGauge();
+    setSending(null);
+    setMenuOpen(false);
+  }
+
+  function startGame() {
+    requestRef.current += 1;
+
+    setStats(INITIAL_STATS);
+    setHistory([]);
+    setFlags([]);
+    setLineIndex(0);
+    setCurrentId("start");
+    setDialogueFinished(false);
+    setReaction(null);
+    setIsNewEnding(false);
+    resetPlayUi();
+    setPlayId((id) => id + 1);
+    setScreen("play");
+  }
+
+  function goTitle() {
+    requestRef.current += 1;
+
+    setReaction(null);
+    resetPlayUi();
+    setScreen("title");
+  }
+
+  const toggleAiMode = (value) => setRecords((prev) => saveSettings(prev, { aiMode: value }));
+
+  // 다음 사건으로 이동 (대사 위치는 처음으로)
+  function goTo(id) {
+    setLineIndex(0);
+    setCurrentId(id);
+    call.reset();
+    phone.hideBanner();
+  }
+
+
+  // ---------- 선택지 ----------
+
+  function handleChoice(choice, index) {
+    const newStats = applyChoice(stats, choice);
+    const newFlags = applyFlag(flags, choice);
+    const nextId = resolveNext(choice.next, newStats, newFlags);
+    const newHistory = [...history, { event: currentId, index, text: choice.text }];
+
+    showGauge(stats, newStats);
+    setStats(newStats);
+    setFlags(newFlags);
+    setHistory(newHistory);
+    setDialogueFinished(false);
+
+    const ticket = ++requestRef.current;
+
+    // AI 모드: 소율의 반응 대사를 서버에 요청한다 (실패하면 null)
+    const askAI = () => fetchReaction({
+      speakerLine: lastSoyulText(lines, stats, phone.threads.soyul),
+      choiceText: choice.text,
+      stats: newStats,
+      history: newHistory.slice(-4).map((h) => h.text),
+    });
+
+    if (isChat) replyInChat({ choice, nextId, ticket, askAI });
+    else replyInScene({ choice, newStats, nextId, ticket, askAI });
+  }
+
+  // 채팅: 내 답장이 말풍선으로 나가고, 대화 기록에 남는다
+  function replyInChat({ choice, nextId, ticket, askAI }) {
+    const items = [
+      ...lines.flatMap((l) => itemsOf(l, stats)),
+      { who: "me", text: choice.text },
+    ];
+
+    const commit = (extra) => {
+      if (requestRef.current !== ticket) return;
+
+      const soyulThread = phone.threads.soyul;
+      phone.addSoyulMessages(stamp([...items, ...(extra ? [extra] : [])], soyulThread, clock));
+
+      setSending(null);
+      setReaction(null);
+      goTo(nextId);
+    };
+
+    setSending(choice.text);
+
+    if (!aiMode) {
+      setTimeout(() => commit(), TIMING.chatSendMs);
+      return;
+    }
+
+    askAI().then((text) => {
+      if (requestRef.current !== ticket) return;
+
+      if (!text) {
+        commit();
+        return;
+      }
+
+      setReaction({ chat: true, loading: false, text, nextId });
+      setTimeout(() => commit({ who: "soyul", text }), TIMING.aiReplyShowMs);
+    });
+  }
+
+  // 그 밖의 장면: 바로 다음 사건으로 (AI 모드면 소율의 반응을 먼저 보여 준다)
+  function replyInScene({ choice, newStats, nextId, ticket, askAI }) {
+    if (!aiMode) {
+      goTo(nextId);
+      return;
+    }
+
+    setReaction({
+      loading: true,
+      text: "",
+      expression: reactionExpression(choice, newStats),
+      nextId,
+    });
+
+    askAI().then((text) => {
+      if (requestRef.current !== ticket) return;
+
+      if (text) {
+        setReaction((prev) => prev && { ...prev, loading: false, text });
+      } else {
+        // 실패하면 기본 대사로 계속 진행
+        setReaction(null);
+        goTo(nextId);
+      }
+    });
+  }
+
+  function finishReaction() {
+    goTo(reaction.nextId);
+    setReaction(null);
+    setDialogueFinished(false);
+  }
+
+
+  // ---------- 대사 진행 ----------
+
+  // 대사 한 줄이 끝났을 때: 남은 줄이 있으면 다음 줄, 없으면 선택지
+  function handleLineComplete() {
+    // 전화가 울리는 동안에는 '수락'을 눌러야 이어진다
+    if (ringing && lineNo >= ringCount - 1) return;
+    advanceLine();
+  }
+
+  // 채팅/통화에서 화면을 눌러 바로 다음으로
+  function advanceNow() {
+    if (reaction || sending || locked || stormOn) return;
+    advanceLine();
+  }
+
+
+  // ---------- 전화 ----------
+
+  function acceptCall() {
+    if (!call.accept()) return;
+
+    phone.addCall("answered");
+    setLineIndex(ringCount);
+    setDialogueFinished(false);
+  }
+
+  // 거절하면 잠금 화면으로 돌아갔다가 다시 전화가 온다. 처음엔 크게, 이후엔 조금씩 깎인다.
+  function declineCall() {
+    const nth = call.decline();
+    if (!nth) return;
+
+    const first = nth === 1;
+
+    phone.addCall("missed");
+
+    const next = {
+      ...stats,
+      affection: clamp(stats.affection - (first ? 5 : 2)),
+      anxiety: clamp(stats.anxiety + (first ? 8 : 4)),
+    };
+
+    showGauge(stats, next);
+    setStats(next);
+  }
+
+
+  // ---------- 타이틀 / 도감 / 엔딩 ----------
+
+  if (screen === "title") {
+    return (
+      <Title
+        records={records}
+        aiMode={aiMode}
+        onToggleAi={toggleAiMode}
+        onStart={startGame}
+        onGallery={() => setScreen("gallery")}
+      />
+    );
+  }
+
+  if (screen === "gallery") {
+    return (
+      <Gallery
+        records={records}
+        onBack={goTitle}
+        onReset={() => setRecords((prev) => resetRecords(prev))}
+      />
+    );
+  }
+
+  if (ending) {
+    return (
+      <EndingScreen
+        ending={ending}
+        stats={stats}
+        isNew={isNewEnding}
+        onRestart={startGame}
+        onGallery={() => setScreen("gallery")}
+        onTitle={goTitle}
+      />
+    );
+  }
+
+
+  // ---------- 일반 게임 화면 ----------
+
+  const chat = isChat
+    ? buildChatItems({
+        lines, lineNo, stats, sending, reaction, clock,
+        storm: { on: stormOn, count: storm.count },
+        soyulThread: phone.threads.soyul,
+      })
+    : null;
+
+  // 통화 자막: 가장 최근 소율의 말
+  let callSubtitle = null;
+  if (isCall && call.phase === "active") {
+    for (let i = lineNo; i >= 0; i -= 1) {
+      if (lines[i] && lines[i].s !== "나레이션") {
+        callSubtitle = <>“{lineText(lines[i], stats)}”</>;
+        break;
+      }
+    }
+  }
+
+  const showChoices = !reaction && dialogueFinished && current.choices && !sending;
+
+  // 대사창에 보여 줄 줄: 일반 장면 / 폰 장면의 나레이션 / 전화가 울리는 동안
+  const showLineBox = !reaction && line && (!withPhone || curIsNarr || ringing);
+
+  let hint = null;
+  if (sending) hint = "sending";
+  else if (ringing && lineNo >= ringCount - 1) hint = "ring";
+  else if (autoPlay && !reaction && !dialogueFinished && !curIsStorm) hint = "continue";
+
+  const banner = phone.banner;
+
+  return (
+
+    <div className={`stage ${withPhone ? "with-phone" : ""}`}>
+
+      <HudButtons
+        unread={phone.unreadTotal}
+        onPhone={() => phone.open("home")}
+        onMenu={() => setMenuOpen(true)}
+        phoneDisabled={withPhone}
+      />
+
+      <Scene
+        bg={current.bg}
+        expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
+        outfit={current.outfit ?? "jirai"}
+        phone={current.phone}
+        incident={current.incident}
+        eventKey={`${playId}-${currentId}`}
+        dim={phone.isOpen}
+      >
+        {isChat && (
+          <ChatPhone clock={clock} items={chat.items} freshIndex={chat.freshIndex} onTap={advanceNow} />
+        )}
+
+        {isCall && (
+          <CallPhone
+            clock={clock}
+            phase={call.phase}
+            canDecline={call.phase === "ring"}
+            ringKey={call.ringKey}
+            onAccept={acceptCall}
+            onDecline={declineCall}
+            subtitle={callSubtitle}
+          />
+        )}
+
+        {!withPhone && phone.isOpen && (
+          <BrowsePhone
+            key={phone.startApp}
+            clock={clock}
+            initial={phone.startApp}
+            threads={phone.threads}
+            unread={phone.unread}
+            calls={phone.calls}
+            onReadThread={phone.markThreadRead}
+            onReadCalls={phone.markCallsSeen}
+            onClose={phone.close}
+          />
+        )}
+
+        {banner && !phone.isOpen && !withPhone && (
+          <NotifyPhone
+            key={`notify-${banner.who}-${banner.text}`}
+            clock={clock}
+            notif={{ icon: "💬", title: CONTACTS[banner.who].name, text: banner.text }}
+            onOpen={phone.openBanner}
+          />
+        )}
+      </Scene>
+
+      <DialoguePanel
+        locked={locked}
+        reaction={reaction}
+        reactionKey={`reaction-${playId}-${history.length}`}
+        onReactionDone={finishReaction}
+        line={showLineBox ? { speaker: line.s, text: lineText(line, stats), key: `${playId}-${currentId}-${shownNo}` } : null}
+        onLineComplete={handleLineComplete}
+        hint={hint}
+        onContinue={advanceNow}
+      />
+
+      {/* 선택지: 반투명, 화면 중앙에서 조금 아래 */}
+      {showChoices && (
+        <div className="choice-layer">
+          <Choices choices={current.choices} onChoice={handleChoice} />
+        </div>
+      )}
+
+      {/* 수치 게이지: 선택지 아래 중앙 */}
+      {gauge && !showChoices && (
+        <div className="gauge-layer">
+          <StatGauge key={gauge.id} before={gauge.before} after={gauge.after} />
+        </div>
+      )}
+
+      {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
+      {storm.cover && <BubbleStorm />}
+
+      {menuOpen && (
+        <StatMenu stats={stats} onClose={() => setMenuOpen(false)} onTitle={goTitle} />
+      )}
+
+    </div>
+  );
+}
+
+export default App;

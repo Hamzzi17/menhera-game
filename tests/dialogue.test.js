@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createRateLimiter } from "../server/rateLimit.mjs";
+import { filterLine } from "../server/safety.mjs";
+import { createDialogueHandler, createStatusHandler } from "../server/dialogueHandler.mjs";
+
+test("분당 호출 제한: 한도를 넘으면 막고, 1분이 지나면 다시 허용한다", () => {
+  let t = 0;
+  const check = createRateLimiter({ perMinute: 2, perDay: 100, now: () => t });
+  assert.equal(check("a").ok, true);
+  assert.equal(check("a").ok, true);
+  assert.deepEqual(check("a"), { ok: false, reason: "minute" });
+  assert.equal(check("b").ok, true);
+  t = 61_000;
+  assert.equal(check("a").ok, true);
+});
+
+test("하루 호출 상한: 전체 호출이 상한을 넘으면 접속자와 무관하게 막는다", () => {
+  const check = createRateLimiter({ perMinute: 10, perDay: 2, now: () => 0 });
+  check("a");
+  check("b");
+  assert.deepEqual(check("c"), { ok: false, reason: "daily" });
+});
+
+test("출력 필터: 정상 대사는 통과하고 금지 표현·너무 긴 대사는 걸러낸다", () => {
+  assert.equal(filterLine("“오빠, 왜 답장이 늦었어…”"), "오빠, 왜 답장이 늦었어…");
+  assert.equal(filterLine("죽어버릴 거야"), null);
+  assert.equal(filterLine("가".repeat(121)), null);
+  assert.equal(filterLine("   "), null);
+});
+
+function fakeRes() {
+  return { statusCode: 0, headers: {}, body: "", setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
+}
+const fakeReq = (body) => ({
+  method: "POST",
+  headers: { "x-forwarded-for": "1.2.3.4" },
+  socket: {},
+  on(event, cb) {
+    if (event === "data") cb(Buffer.from(JSON.stringify(body)));
+    if (event === "end") cb();
+  },
+  destroy() {},
+});
+const fakeApi = (text) => async () => ({
+  ok: true,
+  json: async () => ({ content: [{ type: "text", text }], usage: { input_tokens: 120, output_tokens: 30 } }),
+});
+
+test("핸들러: 정상 응답은 200과 대사를 돌려주고 토큰 사용량을 기록한다", async () => {
+  const logs = [];
+  const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test" }, fakeApi("오빠 보고 싶었어"), { log: (e) => logs.push(e) });
+  const res = fakeRes();
+  await handler(fakeReq({ choiceText: "미안" }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(JSON.parse(res.body).text, "오빠 보고 싶었어");
+  assert.equal(logs[0].outputTokens, 30);
+});
+
+test("핸들러: 금지 표현이 섞인 응답은 화면으로 보내지 않는다", async () => {
+  const logs = [];
+  const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test" }, fakeApi("죽어버릴 거야"), { log: (e) => logs.push(e) });
+  const res = fakeRes();
+  await handler(fakeReq({}), res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(logs[0].reason, "filtered");
+});
+
+test("핸들러: 분당 한도를 넘으면 429를 돌려주고 Claude API를 호출하지 않는다", async () => {
+  let called = 0;
+  const api = async () => { called += 1; return fakeApi("안녕")(); };
+  const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test", RATE_LIMIT_PER_MIN: "1" }, api, { log: () => {} });
+  await handler(fakeReq({}), fakeRes());
+  const res = fakeRes();
+  await handler(fakeReq({}), res);
+  assert.equal(res.statusCode, 429);
+  assert.equal(called, 1);
+});
+
+test("상태 확인: API 키가 있을 때만 ai 가 true 이고, 키 값은 내려가지 않는다", () => {
+  const run = (env) => {
+    let body = "";
+    createStatusHandler(env)({}, { setHeader() {}, end(b) { body = b; } });
+    return body;
+  };
+  assert.deepEqual(JSON.parse(run({ ANTHROPIC_API_KEY: "secret" })), { ai: true });
+  assert.equal(run({ ANTHROPIC_API_KEY: "secret" }).includes("secret"), false);
+  assert.deepEqual(JSON.parse(run({})), { ai: false });
+});

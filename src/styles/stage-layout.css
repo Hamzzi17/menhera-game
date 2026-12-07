@@ -1,0 +1,512 @@
+/* =========================================================
+   전체화면 플레이 화면 (.stage)
+   - 화면 전체를 쓰고, 모든 UI는 화면 위에 겹쳐 올린다 (흐름 레이아웃 없음)
+========================================================= */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #12061a;
+  user-select: none;
+}
+
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(255, 79, 163, 0.55);
+  box-shadow: inset 0 0 40px rgba(255, 0, 120, 0.25);
+  pointer-events: none;
+  z-index: 50;
+}
+
+.stage .scene {
+  position: absolute;
+  inset: 0;
+  flex: none;
+}
+
+/* 소율이는 화면 왼쪽 */
+.stage .character {
+  left: 27%;
+  height: 97%;
+}
+
+.stage .scene.dim .character {
+  opacity: 0.35;
+  filter: blur(2px);
+}
+
+.stage .hud-buttons {
+  top: 14px;
+  left: 16px;
+  right: auto;
+}
+
+.stage .scene-label {
+  top: 20px;
+  bottom: auto;
+  right: auto;
+  left: 140px;
+}
+
+.stage .decor-text.right { right: 3%; }
+
+/* ---------- 대사창 ---------- */
+
+.stage .panel {
+  position: absolute;
+  left: 50%;
+  bottom: 3.5%;
+  transform: translateX(-50%);
+  width: min(90%, 1080px);
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  z-index: 12;
+}
+
+.stage.with-phone .panel {
+  left: 3%;
+  transform: none;
+  width: 52%;
+}
+
+.stage .dialogue {
+  min-height: clamp(96px, 16vh, 150px);
+  padding: 22px 26px 16px;
+  background: rgba(14, 4, 24, 0.72);
+  backdrop-filter: blur(6px);
+  border: 2px solid rgba(255, 150, 205, 0.9);
+  box-shadow: 0 0 22px rgba(255, 79, 163, 0.35);
+}
+
+.stage .dialogue-text {
+  font-size: clamp(17px, 0.9vw + 11px, 26px);
+  line-height: 1.65;
+}
+
+.stage .speaker {
+  font-size: clamp(14px, 0.5vw + 10px, 19px);
+}
+
+.stage .chat-hint {
+  background: rgba(30, 10, 40, 0.7);
+  backdrop-filter: blur(6px);
+}
+
+/* ---------- 선택지: 반투명, 중앙에서 조금 아래 ---------- */
+
+.choice-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 51%;
+  z-index: 14;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.stage.with-phone .choice-layer {
+  right: auto;
+  width: 58%;
+}
+
+.choice-layer .choices {
+  pointer-events: auto;
+  width: min(88%, 640px);
+  gap: 10px;
+}
+
+.stage .choice {
+  padding: 12px 20px;
+  font-size: clamp(15px, 0.8vw + 9px, 22px);
+  background: rgba(28, 8, 42, 0.66);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.stage .choice:hover {
+  background: rgba(255, 79, 163, 0.42);
+  border-color: #fff;
+  box-shadow: 0 0 20px rgba(255, 79, 163, 0.7);
+  transform: translateX(6px);
+}
+
+.stage .choice span {
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+}
+
+/* ---------- 수치 게이지 ---------- */
+
+.gauge-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.stage.with-phone .gauge-layer {
+  right: auto;
+  width: 58%;
+}
+
+.stat-gauge {
+  width: min(86%, 440px);
+  padding: 14px 20px 12px;
+  border-radius: 18px;
+  background: rgba(12, 3, 20, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 150, 205, 0.7);
+  box-shadow: 0 0 24px rgba(255, 79, 163, 0.4);
+  animation: gaugeIn 1.9s ease-out forwards;
+}
+
+.gauge-title {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 8px;
+  font-size: clamp(18px, 0.8vw + 12px, 26px);
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.gauge-title .up { color: #ffb3dc; text-shadow: 0 0 12px #ff4fa3; }
+.gauge-title .down { color: #a8caff; text-shadow: 0 0 12px #5a8dff; }
+
+.gauge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.gauge-name {
+  flex: none;
+  width: 5.2em;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: #e8d6f5;
+}
+
+.gauge-track {
+  flex: 1;
+  height: 14px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 8px;
+  transition: width 0.95s cubic-bezier(0.12, 0.9, 0.2, 1);
+}
+
+.gauge-num {
+  flex: none;
+  width: 2.2em;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@keyframes gaugeIn {
+  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+  8% { opacity: 1; transform: translateY(0) scale(1); }
+  82% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+
+/* ---------- 폰 자리 ---------- */
+
+.phone-layer {
+  pointer-events: none;
+}
+
+.phone-layer .phone-wrap,
+.phone-layer .phone-close {
+  pointer-events: auto;
+}
+
+.phone-layer.chat,
+.phone-layer.call {
+  left: auto;
+  width: 44%;
+}
+
+.phone-layer.notify {
+  left: auto;
+  width: 40%;
+  height: 64%;
+  z-index: 13;
+}
+
+.phone-layer.browse {
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.phone-close {
+  top: 14px;
+  right: 16px;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  font-size: 15px;
+  padding: 9px 20px;
+}
+
+/* ---------- 폰 안: 앱 아이콘 / 배지 ---------- */
+
+.app-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+
+.app-glyph {
+  display: block;
+  line-height: 1;
+  font-size: 27px;
+}
+
+.dock .app-glyph { font-size: 25px; }
+
+.dock-app {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- 폰 안: 잠금 화면 ---------- */
+
+.ios-app.lock {
+  background: linear-gradient(165deg, #2a0a3a 0%, #8a1f72 55%, #ff7ab8 100%);
+  color: #fff;
+  align-items: center;
+  padding-top: 64px;
+}
+
+.lock-top { text-align: center; }
+
+.lock-date { font-size: 16px; font-weight: 600; opacity: 0.92; }
+
+.lock-time {
+  margin-top: 2px;
+  font-size: 82px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -2px;
+}
+
+.lock-notif {
+  width: calc(100% - 22px);
+  margin-top: 34px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: #111;
+  background: rgba(246, 246, 249, 0.94);
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  animation: lockDrop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+.lock-notif:disabled { cursor: default; color: #111; }
+
+.lock-notif-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #34c759;
+  font-size: 19px;
+}
+
+.lock-notif.missed .lock-notif-icon { background: #ff3b30; }
+
+.lock-notif-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lock-notif-text b { font-size: 14px; }
+.lock-notif-text small { font-size: 13px; color: #444; }
+.lock-notif.missed .lock-notif-text small { color: #ff3b30; font-weight: 700; }
+.lock-notif-now { flex: none; font-size: 12px; color: #888; }
+
+.lock-bottom {
+  position: absolute;
+  left: 34px;
+  right: 34px;
+  bottom: 40px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.lock-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 5, 30, 0.45);
+  backdrop-filter: blur(6px);
+  font-size: 21px;
+}
+
+@keyframes lockDrop {
+  from { transform: translateY(-40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- 집착 폭주: 플레이 화면 전체를 덮는다 ---------- */
+
+.storm.full {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 0, 12, 0.6);
+  animation: stormFade 0.5s ease-out;
+}
+
+.storm.full .storm-badge {
+  top: 18px;
+  right: 22px;
+  padding: 5px 16px;
+  font-size: clamp(14px, 2.2vmin, 24px);
+}
+
+@keyframes stormFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- 세로로 긴 화면 ---------- */
+
+@media (max-aspect-ratio: 1/1) {
+  .stage .character { left: 50%; }
+  .stage.with-phone .panel { left: 50%; transform: translateX(-50%); width: 92%; }
+  .stage.with-phone .choice-layer,
+  .stage.with-phone .gauge-layer { width: 100%; }
+  .phone-layer.chat, .phone-layer.call { width: 100%; }
+  .phone-layer.notify { width: 70%; }
+}
+
+
+/* ---------- 카톡: 시각 표시 / 스크롤 / 메모 ---------- */
+
+.thread-body {
+  display: block;
+  padding: 0;
+}
+
+.thread-inner {
+  min-height: 100%;
+  padding: 8px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+}
+
+.msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  max-width: 94%;
+}
+
+.msg-row.them { align-self: flex-start; }
+.msg-row.me { align-self: flex-end; }
+
+.msg-row .msg {
+  align-self: auto;
+  max-width: none;
+  min-width: 0;
+}
+
+.msg-time {
+  flex: none;
+  font-size: 9.5px;
+  color: #8e8e93;
+  white-space: nowrap;
+  padding-bottom: 2px;
+}
+
+.ios-app.list.notes { background: #f2f2f7; }
+
+.note-row { background: #fff; border-radius: 12px; margin: 8px 12px 0; width: calc(100% - 24px); border-bottom: none; }
+
+.ios-app.note-detail { background: #fffbe6; color: #222; }
+
+.note-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 20px 40px;
+  scrollbar-width: none;
+}
+
+.note-block { margin-bottom: 18px; }
+.note-block h3 { margin: 4px 0 6px; font-size: 17px; font-weight: 800; }
+.note-block p { margin: 0 0 3px; font-size: 14px; line-height: 1.45; }
+
+/* 날짜 구분선은 맨 위에 붙어 있어서, 날짜가 바뀐 것이 계속 보인다 */
+.thread-inner .msg-sys.day {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-self: stretch;
+  max-width: none;
+  padding: 6px 0;
+  background: rgba(255, 255, 255, 0.94);
+}

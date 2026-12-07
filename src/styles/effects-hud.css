@@ -1,0 +1,184 @@
+/* ======================
+   말풍선 폭주 효과 (검은 말풍선 + 흰 글씨)
+====================== */
+
+.storm {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 0, 16, 0.35), rgba(10, 0, 16, 0.1));
+}
+
+.storm-bubble {
+  position: absolute;
+  padding: 0.45em 0.95em;
+  border-radius: 1.2em;
+  background: #0b0b0e;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--rot));
+  animation: bubblePop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.storm-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 0.7em;
+  height: 0.7em;
+  background: #0b0b0e;
+}
+
+.storm-bubble.tail-r::after { right: -0.15em; border-bottom-left-radius: 100%; }
+.storm-bubble.tail-l::after { left: -0.15em; border-bottom-right-radius: 100%; }
+
+@keyframes bubblePop {
+  0% { transform: rotate(var(--rot)) scale(0); opacity: 0; }
+  100% { transform: rotate(var(--rot)) scale(1); opacity: 1; }
+}
+
+.storm-badge {
+  position: absolute;
+  top: 50px;
+  right: 14px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #ff3b30;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 59, 48, 0.7);
+}
+
+
+/* ======================
+   HUD / 메뉴
+====================== */
+
+.hud-buttons {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 25;
+  display: flex;
+  gap: 8px;
+}
+
+.hud-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 19px;
+  color: #fff;
+  cursor: pointer;
+  background: rgba(16, 4, 24, 0.72);
+  border: 1.5px solid rgba(255, 122, 192, 0.7);
+  box-shadow: 0 0 12px rgba(255, 79, 163, 0.35);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.hud-btn:hover:not(:disabled) {
+  transform: scale(1.08);
+  box-shadow: 0 0 18px rgba(255, 79, 163, 0.8);
+}
+
+.hud-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.menu-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 0, 10, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.menu-card {
+  width: min(92%, 440px);
+  padding: 22px;
+  border-radius: 18px;
+  background: #1c0a28;
+  border: 2px solid #ff4fa3;
+  box-shadow: 0 0 30px rgba(255, 79, 163, 0.4);
+}
+
+.menu-card h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  text-align: center;
+  color: #ffc6e4;
+}
+
+.menu-note {
+  margin: 14px 0 18px;
+  font-size: 13px;
+  color: #b9a3c8;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.menu-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.panel.locked {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.chat-hint {
+  width: 100%;
+  padding: 13px;
+  border-radius: 12px;
+  background: rgba(30, 10, 40, 0.9);
+  border: 1.5px dashed rgba(255, 79, 163, 0.55);
+  color: #ffc6e4;
+  font-size: 14px;
+  cursor: pointer;
+  animation: pulse 1.4s infinite;
+}
+
+.chat-hint.static {
+  cursor: default;
+  animation: none;
+  opacity: 0.85;
+}
+
+.scene.dim .bg-layer {
+  filter: blur(4px) brightness(0.38);
+}
+
+.scene.dim .decor-text,
+.scene.dim .scene-label {
+  display: none;
+}
