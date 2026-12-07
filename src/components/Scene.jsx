@@ -65,6 +65,9 @@ function Scene({ bg = "chat", expression, outfit, phone, incident, eventKey, dim
 
       <span className="scene-label">{info.label}</span>
 
+      {/* 장소가 바뀔 때만 잠깐 어두워졌다가 밝아진다 (key 가 bg 라서 같은 장소 안에서는 다시 재생되지 않는다) */}
+      <div className="scene-fade" key={`fade-${bg}`} aria-hidden="true" />
+
       {incident && (
         <>
           <div className="incident-flash" key={`f-${eventKey}`} />

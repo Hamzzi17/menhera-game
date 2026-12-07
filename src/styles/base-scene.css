@@ -289,6 +289,20 @@ button {
   animation: flash 1s ease-out forwards;
 }
 
+.scene-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: #0a0210;
+  animation: sceneFade 0.7s ease-out forwards;
+}
+
+@keyframes sceneFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @keyframes flash {
   0% { opacity: 1; }
   100% { opacity: 0; }

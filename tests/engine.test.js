@@ -63,6 +63,8 @@ test("reactionExpression", () => {
   assert.equal(reactionExpression({ affection: -15 }, { anxiety: 60 }), "cry");
   assert.equal(reactionExpression({ affection: -15 }, { anxiety: 10 }), "angry");
   assert.equal(reactionExpression({ affection: 0 }, { anxiety: 10 }), "normal");
+  assert.equal(reactionExpression({ affection: 5 }, { anxiety: 70 }), "normal");
+  assert.equal(reactionExpression({ affection: 0 }, { anxiety: 70 }), "sad");
 });
 
 test("mania: 집착과 불안의 평균(반올림)", () => {

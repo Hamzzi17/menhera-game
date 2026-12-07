@@ -229,6 +229,7 @@ function App() {
       choiceText: choice.text,
       stats: newStats,
       history: newHistory.slice(-4).map((h) => h.text),
+      nextScene: story[nextId]?.chapter,
     });
 
     if (isChat) replyInChat({ choice, nextId, ticket, askAI });
@@ -260,14 +261,15 @@ function App() {
       return;
     }
 
-    askAI().then((text) => {
+    askAI().then((result) => {
       if (requestRef.current !== ticket) return;
 
-      if (!text) {
+      if (!result) {
         commit();
         return;
       }
 
+      const { text } = result;
       setReaction({ chat: true, loading: false, text, nextId });
       setTimeout(() => commit({ who: "soyul", text }), TIMING.aiReplyShowMs);
     });
@@ -287,11 +289,17 @@ function App() {
       nextId,
     });
 
-    askAI().then((text) => {
+    askAI().then((result) => {
       if (requestRef.current !== ticket) return;
 
-      if (text) {
-        setReaction((prev) => prev && { ...prev, loading: false, text });
+      if (result) {
+        // 표정은 AI가 대사에 맞춰 고른 것을 쓰고, 없으면 수치로 정한 표정을 그대로 둔다
+        setReaction((prev) => prev && {
+          ...prev,
+          loading: false,
+          text: result.text,
+          expression: result.expression ?? prev.expression,
+        });
       } else {
         // 실패하면 기본 대사로 계속 진행
         setReaction(null);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { createRateLimiter } from "../server/rateLimit.mjs";
 import { filterLine } from "../server/safety.mjs";
-import { createDialogueHandler, createStatusHandler } from "../server/dialogueHandler.mjs";
+import { createDialogueHandler, createStatusHandler, parseReaction } from "../server/dialogueHandler.mjs";
 
 test("분당 호출 제한: 한도를 넘으면 막고, 1분이 지나면 다시 허용한다", () => {
   let t = 0;
@@ -76,6 +76,50 @@ test("핸들러: 분당 한도를 넘으면 429를 돌려주고 Claude API를 �
   await handler(fakeReq({}), res);
   assert.equal(res.statusCode, 429);
   assert.equal(called, 1);
+});
+
+test("반응 파싱: '표정|대사' 형식을 나누고, 형식이 아니면 전체를 대사로 본다", () => {
+  assert.deepEqual(parseReaction("happy|진짜? 오빠가 먼저 말해 준 거야?"), { expression: "happy", text: "진짜? 오빠가 먼저 말해 준 거야?" });
+  assert.deepEqual(parseReaction("[Shy] | 팝콘 같이 먹자"), { expression: "shy", text: "팝콘 같이 먹자" });
+  assert.deepEqual(parseReaction("\nsad|오빠 바빴어?\n두 번째 줄"), { expression: "sad", text: "오빠 바빴어?" });
+  assert.deepEqual(parseReaction("오빠 보고 싶었어"), { expression: null, text: "오빠 보고 싶었어" });
+  assert.deepEqual(parseReaction("excited|좋아좋아"), { expression: null, text: "excited|좋아좋아" });
+});
+
+test("핸들러: 표정이 붙은 응답은 표정과 대사를 따로 돌려준다", async () => {
+  const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test" }, fakeApi("happy|영화 좋아! 오빠 옆자리는 내 거야"), { log: () => {} });
+  const res = fakeRes();
+  await handler(fakeReq({ choiceText: "🎬 영화 보러 가자.", nextScene: "SAT · 영화관" }), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(JSON.parse(res.body), { text: "영화 좋아! 오빠 옆자리는 내 거야", expression: "happy" });
+});
+
+test("핸들러: '영화'처럼 한두 단어뿐인 대사는 보내지 않는다", async () => {
+  const logs = [];
+  const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test" }, fakeApi("angry|영화"), { log: (e) => logs.push(e) });
+  const res = fakeRes();
+  await handler(fakeReq({}), res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(logs[0].reason, "too short");
+});
+
+test("핸들러: 토큰 한도에 걸려 잘린 응답은 보내지 않고, Haiku 에는 생각을 끄고 요청한다", async () => {
+  const logs = [];
+  let sent;
+  const api = async (_url, init) => {
+    sent = JSON.parse(init.body);
+    return {
+      ok: true,
+      json: async () => ({ content: [{ type: "text", text: "happy|영화" }], stop_reason: "max_tokens", usage: { input_tokens: 600, output_tokens: 1024 } }),
+    };
+  };
+  const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test" }, api, { log: (e) => logs.push(e) });
+  const res = fakeRes();
+  await handler(fakeReq({}), res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(logs[0].reason, "truncated");
+  assert.deepEqual(sent.thinking, { type: "disabled" });
+  assert.equal(sent.max_tokens, 1024);
 });
 
 test("상태 확인: API 키가 있을 때만 ai 가 true 이고, 키 값은 내려가지 않는다", () => {

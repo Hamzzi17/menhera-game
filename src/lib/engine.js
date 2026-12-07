@@ -60,6 +60,8 @@ export function expressionAt(lines, i) {
 export function reactionExpression(choice, stats) {
   if (choice.affection >= 10) return "happy";
   if (choice.affection <= -15) return stats.anxiety >= 60 ? "cry" : "angry";
+  // 다정한 선택(호감도가 오르는 선택)에는 불안도가 높아도 우는 표정을 짓지 않는다
+  if (choice.affection > 0) return "normal";
   if (stats.anxiety >= 60) return "sad";
   return "normal";
 }

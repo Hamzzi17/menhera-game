@@ -3,7 +3,8 @@
 
 import { TIMING } from "../config.js";
 
-export async function fetchReaction({ speakerLine, choiceText, stats, history }) {
+// 성공하면 { text, expression } (expression 은 없을 수 있다), 실패하면 null
+export async function fetchReaction({ speakerLine, choiceText, stats, history, nextScene }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMING.aiTimeoutMs);
 
@@ -11,14 +12,19 @@ export async function fetchReaction({ speakerLine, choiceText, stats, history })
     const res = await fetch("/api/dialogue", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ speakerLine, choiceText, stats, history }),
+      body: JSON.stringify({ speakerLine, choiceText, stats, history, nextScene }),
       signal: controller.signal,
     });
 
     if (!res.ok) return null;
 
     const data = await res.json();
-    return typeof data.text === "string" && data.text.trim() ? data.text.trim() : null;
+    if (typeof data.text !== "string" || !data.text.trim()) return null;
+
+    return {
+      text: data.text.trim(),
+      expression: typeof data.expression === "string" ? data.expression : null,
+    };
   } catch {
     return null;
   } finally {
