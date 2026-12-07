@@ -9,7 +9,10 @@ const TEXTS = [
   "오빠 어디야?", "오빠 어디야?", "읽어줘", "오빠?", "왜 안 읽어", "오빠 어디야?",
 ];
 
-const MAX = 56;
+// 화면을 7×8 칸으로 나누고 칸마다 말풍선을 하나씩 두어, 한쪽으로 쏠리지 않고 고르게 덮는다.
+const COLS = 7;
+const ROWS = 8;
+const MAX = COLS * ROWS;
 
 function BubbleStorm() {
   const [count, setCount] = useState(1);
@@ -29,10 +32,18 @@ function BubbleStorm() {
 
   const r = rng(2026);
 
+  // 칸 순서를 섞어서, 위에서부터 차례로가 아니라 여기저기서 터지듯 나타나게 한다
+  const cells = Array.from({ length: MAX }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(r() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+
+  // x, y 는 말풍선의 "가운데" 위치(%). 칸 안에서 조금씩 흔들어 격자처럼 보이지 않게 한다.
   const bubbles = Array.from({ length: MAX }, (_, i) => ({
     id: i,
-    x: -3 + r() * 78,
-    y: -2 + r() * 96,
+    x: ((cells[i] % COLS) + 0.15 + r() * 0.7) / COLS * 100,
+    y: (Math.floor(cells[i] / COLS) + 0.15 + r() * 0.7) / ROWS * 100,
     rot: -12 + r() * 24,
     size: 3.4 + r() * 3.6 + (i === 0 ? 1 : 0),
     text: i === 0 ? "오빠 어디야?" : TEXTS[Math.floor(r() * TEXTS.length)],

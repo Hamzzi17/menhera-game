@@ -20,7 +20,8 @@
   font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
-  transform: rotate(var(--rot));
+  /* left/top 은 말풍선의 가운데 위치 */
+  transform: translate(-50%, -50%) rotate(var(--rot));
   animation: bubblePop 0.32s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 
@@ -37,8 +38,8 @@
 .storm-bubble.tail-l::after { left: -0.15em; border-bottom-right-radius: 100%; }
 
 @keyframes bubblePop {
-  0% { transform: rotate(var(--rot)) scale(0); opacity: 0; }
-  100% { transform: rotate(var(--rot)) scale(1); opacity: 1; }
+  0% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); opacity: 0; }
+  100% { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); opacity: 1; }
 }
 
 .storm-badge {
