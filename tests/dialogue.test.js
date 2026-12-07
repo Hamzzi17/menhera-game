@@ -3,7 +3,18 @@ import assert from "node:assert/strict";
 
 import { createRateLimiter } from "../server/rateLimit.mjs";
 import { filterLine } from "../server/safety.mjs";
-import { createDialogueHandler, createStatusHandler, parseReaction } from "../server/dialogueHandler.mjs";
+import { buildUserMessage, createDialogueHandler, createStatusHandler, parseReaction } from "../server/dialogueHandler.mjs";
+
+test("요청 메시지: 현재 상황(날짜·요일·시각)과 다음 장소를 넣고, 없으면 뺀다", () => {
+  const msg = buildUserMessage({
+    situation: "12월 4일 목요일 오후 6:20, 카톡으로 대화 중",
+    speakerLine: "오빠... 15분 동안 내 카톡 안 읽네...?",
+    choiceText: "미안, 퇴근하고 지하철 타느라 못 봤어!",
+  });
+  assert.match(msg, /^현재 상황: 12월 4일 목요일 오후 6:20, 카톡으로 대화 중/);
+  assert.doesNotMatch(msg, /다음 장소/);
+  assert.match(buildUserMessage({ nextPlace: "영화관" }), /다음 장소: 영화관/);
+});
 
 test("분당 호출 제한: 한도를 넘으면 막고, 1분이 지나면 다시 허용한다", () => {
   let t = 0;
@@ -89,7 +100,7 @@ test("반응 파싱: '표정|대사' 형식을 나누고, 형식이 아니면 �
 test("핸들러: 표정이 붙은 응답은 표정과 대사를 따로 돌려준다", async () => {
   const handler = createDialogueHandler({ ANTHROPIC_API_KEY: "test" }, fakeApi("happy|영화 좋아! 오빠 옆자리는 내 거야"), { log: () => {} });
   const res = fakeRes();
-  await handler(fakeReq({ choiceText: "🎬 영화 보러 가자.", nextScene: "SAT · 영화관" }), res);
+  await handler(fakeReq({ choiceText: "🎬 영화 보러 가자.", nextPlace: "영화관" }), res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(JSON.parse(res.body), { text: "영화 좋아! 오빠 옆자리는 내 거야", expression: "happy" });
 });

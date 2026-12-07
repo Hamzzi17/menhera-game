@@ -51,6 +51,12 @@ const server = http.createServer(async (req, res) => {
   try {
     const body = await readFile(file);
     res.setHeader("Content-Type", TYPES[path.extname(file)] ?? "application/octet-stream");
+    // index.html 은 매번 새로 확인하게 해서, 배포 후 새로고침하면 바로 새 버전을 받게 한다.
+    // assets/ 파일은 이름에 내용 해시가 붙어 있어서 오래 저장해도 안전하다.
+    res.setHeader(
+      "Cache-Control",
+      url.pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
+    );
     res.end(body);
   } catch {
     res.statusCode = 404;

@@ -8,7 +8,8 @@ import {
   INITIAL_STATS, applyChoice, applyFlag, clamp, expressionAt, getLines,
   lineText, reactionExpression, resolveNext,
 } from "./lib/engine.js";
-import { parseClock, stamp } from "./lib/clock.js";
+import { formatTime, parseClock, stamp } from "./lib/clock.js";
+import { BACKGROUNDS } from "./art/Backgrounds";
 import { buildChatItems, itemsOf, lastSoyulText } from "./lib/chat.js";
 import { fetchReaction } from "./lib/ai.js";
 import { loadRecords, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
@@ -44,6 +45,27 @@ import "./styles/stage-layout.css";
 // 화면 계산(시각, 말풍선 만들기)은 lib/ 에 있다.
 
 const lastIndex = (list) => list.length - 1;
+
+// "🎬 영화관" → "영화관"
+const placeName = (bg) => (BACKGROUNDS[bg]?.label ?? "").replace(/^\S+\s+/, "");
+
+// AI에게 알려 줄 "지금 상황": 날짜·요일·시각과, 카톡인지 통화인지 함께 있는지
+function describeSituation(event, clock) {
+  const mode = event.mode ?? "scene";
+  const how =
+    mode === "chat" ? "카톡으로 대화 중"
+    : mode === "call" ? "전화 통화 중"
+    : `${placeName(event.bg)}에서 함께 있는 중`;
+  return `${clock.date} ${formatTime(clock.time)}, ${how}`;
+}
+
+// 둘이 함께 다른 장소로 옮겨 가는 경우에만 다음 장소를 알려 준다 (카톡·통화·다른 날로 넘어갈 때는 알려 주지 않는다)
+function nextPlaceOf(event, next) {
+  if (!next || (event.mode ?? "scene") !== "scene" || (next.mode ?? "scene") !== "scene") return undefined;
+  if (next.bg === event.bg) return undefined;
+  if (parseClock(next).date !== parseClock(event).date) return undefined;
+  return placeName(next.bg) || undefined;
+}
 
 function App() {
 
@@ -229,7 +251,8 @@ function App() {
       choiceText: choice.text,
       stats: newStats,
       history: newHistory.slice(-4).map((h) => h.text),
-      nextScene: story[nextId]?.chapter,
+      situation: describeSituation(current, clock),
+      nextPlace: nextPlaceOf(current, story[nextId]),
     });
 
     if (isChat) replyInChat({ choice, nextId, ticket, askAI });
