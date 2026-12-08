@@ -34,12 +34,13 @@ function Particles({ seed }) {
   );
 }
 
-function Scene({ bg = "chat", expression, outfit, phone, incident, eventKey, dim, children }) {
+// fx: 지금 대사의 화면 효과 (faint: 눈앞이 핑 돌며 흐려짐, zoom: 소율이 얼굴로 서서히 다가감)
+function Scene({ bg = "chat", expression, outfit, phone, incident, fx, eventKey, dim, children }) {
   const info = BACKGROUNDS[bg] ?? BACKGROUNDS.chat;
   const pair = BRIGHT.includes(bg) ? DECOR_TEXT[2] : DECOR_TEXT[bg.length % 2];
 
   return (
-    <div className={`scene bg-${bg} ${dim ? "dim" : ""}`}>
+    <div className={`scene bg-${bg} ${dim ? "dim" : ""} ${fx ? `fx-${fx}` : ""}`}>
 
       <div className="bg-layer">
         <Background bg={bg} />

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import story from "./data/story.js";
-import { getEnding } from "./data/endings.js";
+import { endingById, getEnding } from "./data/endings.js";
 import { CONTACTS } from "./data/contacts.js";
 
 import {
@@ -10,7 +10,7 @@ import {
 } from "./lib/engine.js";
 import { formatTime, parseClock, stamp } from "./lib/clock.js";
 import { BACKGROUNDS } from "./art/Backgrounds";
-import { buildChatItems, itemsOf, lastSoyulText } from "./lib/chat.js";
+import { buildChatItems, itemsOf, lastSoyulText, stormItems } from "./lib/chat.js";
 import { fetchReaction } from "./lib/ai.js";
 import { loadRecords, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
 import { TIMING } from "./config.js";
@@ -48,6 +48,8 @@ const lastIndex = (list) => list.length - 1;
 
 // "🎬 영화관" → "영화관"
 const placeName = (bg) => (BACKGROUNDS[bg]?.label ?? "").replace(/^\S+\s+/, "");
+
+const PHONE_TIP_KEY = "menhera.phoneTipSeen"; // 폰 버튼 안내를 본 적 있는지
 
 // AI에게 알려 줄 "지금 상황": 날짜·요일·시각과, 카톡인지 통화인지 함께 있는지
 function describeSituation(event, clock) {
@@ -89,6 +91,9 @@ function App() {
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [phoneTip, setPhoneTip] = useState(() => {
+    try { return !localStorage.getItem(PHONE_TIP_KEY); } catch { return true; }
+  });
 
   const requestRef = useRef(0);    // 늦게 도착한 AI 응답을 무시하기 위한 번호표
   const recordedRef = useRef(-1);  // 같은 판의 엔딩을 두 번 기록하지 않기 위한 표시
@@ -105,7 +110,11 @@ function App() {
   const withPhone = isChat || isCall;
 
   const lines = getLines(current, stats, flags);
-  const ending = current.endingCheck ? getEnding(stats, flags) : null;
+  // 엔딩 사건: 대사가 있으면(납치 엔딩 등) 다 본 뒤에, 없으면 바로 엔딩 화면으로
+  const endingReady = current.endingCheck && (lines.length === 0 || dialogueFinished);
+  const ending = endingReady
+    ? (current.ending ? endingById(current.ending) : getEnding(stats, flags))
+    : null;
 
   // 전화: 맨 앞의 나레이션은 '수신 중' 화면에서 보여 준다
   const firstSpoken = lines.findIndex((l) => l.s !== "나레이션");
@@ -139,15 +148,20 @@ function App() {
   const locked = menuOpen || phone.isOpen;
 
   const advanceLine = () => {
+    // 전화가 울리는 동안에는 받거나 거절해야 이어진다
+    if (ringing && lineNo >= ringCount - 1) return;
     if (isLastLine) setDialogueFinished(true);
     else setLineIndex(lineNo + 1);
   };
 
   const stormOn = curIsStorm && !sending && !reaction && !dialogueFinished;
 
+  const stormTotal = curIsStorm ? stormItems(curLine).length : 0;
+
   const storm = useStorm({
     on: stormOn,
     stormKey: `${playId}-${currentId}-${lineNo}`,
+    total: stormTotal,
     onCover: () => phone.setSoyulUnread(99),
     onFinish: advanceLine,
   });
@@ -443,7 +457,7 @@ function App() {
     }
   }
 
-  const showChoices = !reaction && dialogueFinished && current.choices && !sending;
+  const showChoices = !reaction && dialogueFinished && current.choices && !sending && !ringing;
 
   // 대사창에 보여 줄 줄: 일반 장면 / 폰 장면의 나레이션 / 전화가 울리는 동안
   const showLineBox = !reaction && line && (!withPhone || curIsNarr || ringing);
@@ -455,15 +469,26 @@ function App() {
 
   const banner = phone.banner;
 
+  // 폰 버튼을 한 번도 안 눌러 봤으면 옆에 말풍선으로 알려 준다
+  function openPhone() {
+    phone.open("home");
+    if (phoneTip) {
+      setPhoneTip(false);
+      try { localStorage.setItem(PHONE_TIP_KEY, "1"); } catch { /* 저장 못 해도 괜찮다 */ }
+    }
+  }
+  const ringChoices = hint === "ring" && call.phase === "ring" && !showChoices;
+
   return (
 
-    <div className={`stage ${withPhone ? "with-phone" : ""}`}>
+    <div className={`stage ${withPhone ? "with-phone" : ""} ${showChoices || ringChoices ? "choosing" : ""}`}>
 
       <HudButtons
         unread={phone.unreadTotal}
-        onPhone={() => phone.open("home")}
+        onPhone={openPhone}
         onMenu={() => setMenuOpen(true)}
         phoneDisabled={withPhone}
+        phoneTip={phoneTip}
       />
 
       <Scene
@@ -472,6 +497,7 @@ function App() {
         outfit={current.outfit ?? "jirai"}
         phone={current.phone}
         incident={current.incident}
+        fx={reaction ? null : line?.fx}
         eventKey={`${playId}-${currentId}`}
         dim={phone.isOpen}
       >
@@ -533,6 +559,16 @@ function App() {
         </div>
       )}
 
+      {/* 전화가 울리면 폰의 버튼과 같은 일을 하는 선택지를 띄운다 (모바일에서 폰 버튼이 가려지는 경우 대비) */}
+      {ringChoices && (
+        <div className="choice-layer">
+          <Choices
+            choices={[{ text: "📞 받는다" }, { text: "거절한다" }]}
+            onChoice={(_, i) => (i === 0 ? acceptCall() : declineCall())}
+          />
+        </div>
+      )}
+
       {/* 수치 게이지: 선택지 아래 중앙 */}
       {gauge && !showChoices && (
         <div className="gauge-layer">
@@ -541,7 +577,7 @@ function App() {
       )}
 
       {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
-      {storm.cover && <BubbleStorm />}
+      {storm.cover && <BubbleStorm texts={curLine?.storm} />}
 
       {menuOpen && (
         <StatMenu stats={stats} onClose={() => setMenuOpen(false)} onTitle={goTitle} />

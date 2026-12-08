@@ -63,8 +63,9 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
         </label>
 
         <p className="title-note">
-          AI 모드는 <code>.env</code> 파일에 API 키가 있어야 동작하고,
-          실패하면 기본 대사로 이어집니다.
+          플레이 중 오른쪽 위 📱 버튼을 누르면 카톡과 통화 기록을 다시 볼 수 있어요.<br />
+          AI 대사가 늦거나 실패하면 준비된 기본 대사로 이어집니다.
+          소율이를 자꾸 서운하게 하면… 무슨 일이 생길지 몰라요.
         </p>
           </>
         )}

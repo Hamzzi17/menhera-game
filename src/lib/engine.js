@@ -13,15 +13,21 @@ export function applyChoice(stats, choice) {
 }
 
 // 선택에 flag 가 있으면 기록해 둔다 (엔딩 조건에 쓰인다)
+// strike: 소율이를 서운하게 한 선택. 할 때마다 strike1, strike2, … 가 하나씩 쌓인다 (납치 엔딩 조건)
 export function applyFlag(flags, choice) {
-  if (!choice.flag || flags.includes(choice.flag)) return flags;
-  return [...flags, choice.flag];
+  let next = flags;
+  if (choice.flag && !next.includes(choice.flag)) next = [...next, choice.flag];
+  if (choice.strike) next = [...next, `strike${strikes(next) + 1}`];
+  return next;
 }
 
-// 조건 예: { obsessionGte: 70, anxietyLte: 40, hasFlags: ["promise"] } (모두 만족해야 true)
+export const strikes = (flags) => flags.filter((f) => f.startsWith("strike")).length;
+
+// 조건 예: { obsessionGte: 70, anxietyLte: 40, hasFlags: ["promise"], lacksFlags: ["sick"] } (모두 만족해야 true)
 export function matches(cond, stats, flags = []) {
   return Object.entries(cond).every(([key, value]) => {
     if (key === "hasFlags") return value.every((f) => flags.includes(f));
+    if (key === "lacksFlags") return value.every((f) => !flags.includes(f));
     const stat = key.replace(/(Gte|Lte)$/, "");
     if (key.endsWith("Gte")) return stats[stat] >= value;
     if (key.endsWith("Lte")) return stats[stat] <= value;

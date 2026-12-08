@@ -18,6 +18,7 @@ export const BACKGROUNDS = {
   restaurant: { label: "🕯️ 레스토랑" },
   home:       { label: "🏠 집 앞" },
   morning:    { label: "🌅 토요일 아침" },
+  darkroom:   { label: "❓ 어두운 방" },
 };
 
 const W = 900;
@@ -664,6 +665,7 @@ function Morning() {
 const SCENES = {
   chat: Chat, room: Room, night: Night, street: Street, plaza: Street, cafe: Cafe, movie: Movie,
   park: Park, festival: Festival, photo: Photo, rain: Rain, restaurant: Restaurant, home: Home, morning: Morning,
+  darkroom: Room, // 소율의 방 그림을 아주 어둡게 (base-scene.css 의 .bg-darkroom)
 };
 
 export default function Background({ bg }) {

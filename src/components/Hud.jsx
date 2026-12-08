@@ -4,9 +4,12 @@ import { TIMING } from "../config.js";
 
 // 화면 구석의 버튼 (폰 / 메뉴)과 상태 확인 메뉴
 
-export function HudButtons({ unread, onPhone, onMenu, phoneDisabled }) {
+export function HudButtons({ unread, onPhone, onMenu, phoneDisabled, phoneTip }) {
   return (
     <div className="hud-buttons">
+      {phoneTip && !phoneDisabled && (
+        <button className="hud-tip" onClick={onPhone}>📱 폰을 눌러 카톡·통화 기록을 확인할 수 있어요</button>
+      )}
       <button className="hud-btn" onClick={onPhone} disabled={phoneDisabled} aria-label="휴대폰">
         📱
         {unread > 0 && <b className="badge">{unread >= 99 ? "99+" : unread}</b>}

@@ -183,3 +183,40 @@
 .scene.dim .scene-label {
   display: none;
 }
+
+/* 폰 버튼 옆 안내 말풍선 (처음 한 번만) */
+.hud-tip {
+  position: relative;
+  align-self: center;
+  margin-right: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 14px;
+  background: #fff;
+  color: #3a0d2e;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 79, 163, 0.45);
+  animation: tipBob 1.4s ease-in-out infinite;
+}
+
+.hud-tip::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 7px solid transparent;
+  border-left-color: #fff;
+  border-right: 0;
+}
+
+@keyframes tipBob {
+  50% { transform: translateX(-4px); }
+}
+
+@media (max-width: 480px) {
+  .hud-tip { font-size: 12px; white-space: normal; max-width: 190px; }
+}

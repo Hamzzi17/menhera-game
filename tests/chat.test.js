@@ -13,10 +13,15 @@ test("itemsOf: 나레이션은 카톡에 넣지 않는다", () => {
   assert.equal(itemsOf({ s: "한소율", t: "안녕" }, INITIAL_STATS)[0].text, "안녕");
 });
 
-test("폭주: 메시지가 점점 길어진다", () => {
+test("폭주: 기본은 메시지가 점점 길어진다", () => {
   const items = stormItems();
   assert.equal(items.length, STORM_COUNTS.length);
   assert.ok(items[items.length - 1].text.length > items[0].text.length);
+});
+
+test("폭주: 대사에 storm 문구가 있으면 그 문구들이 차례로 올라온다", () => {
+  const items = stormItems({ fx: "storm", storm: ["오빠 뭐해?", "오빠 자?", "나 싫어진 거 아니지...?"] });
+  assert.deepEqual(items.map((m) => m.text), ["오빠 뭐해?", "오빠 자?", "나 싫어진 거 아니지...?"]);
 });
 
 const clock = { date: "12월 5일 금요일", time: "15:10" };

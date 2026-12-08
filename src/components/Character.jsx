@@ -20,6 +20,7 @@ const FACES = {
   cry:       { eye: "wet",   brow: "worry", mouth: "wobble", blush: 0.5, tear: 2 },
   shy:       { eye: "side",  brow: "soft",  mouth: "pout",   blush: 1, hatch: 3, sweat: true, hands: 338 },
   yandere:   { eye: "dark",  brow: "flat",  mouth: "creep",  blush: 0.2, aura: true },
+  lovesick:  { eye: "dark",  brow: "soft",  mouth: "creep",  blush: 1, hatch: 3, aura: true },
   surprised: { eye: "tiny",  brow: "up",    mouth: "o",      blush: 0.3, sweat: true },
 };
 

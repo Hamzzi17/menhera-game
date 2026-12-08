@@ -38,7 +38,7 @@ test("선택지 수치는 숫자다", () => {
 });
 
 test("대사에서 쓰는 표정/인물이 올바르다", () => {
-  const faces = new Set(["normal", "happy", "cute", "sad", "angry", "annoyed", "cry", "shy", "yandere", "surprised"]);
+  const faces = new Set(["normal", "happy", "cute", "sad", "angry", "annoyed", "cry", "shy", "yandere", "surprised", "lovesick"]);
   for (const [id, e] of events) {
     for (const l of e.lines) {
       if (l.e) assert.ok(faces.has(l.e), `${id}: 알 수 없는 표정 ${l.e}`);
@@ -61,7 +61,7 @@ function explore() {
     seen.add(key);
     reached.add(id);
     const e = story[id];
-    if (e.endingCheck) { endings.add(getEnding(stats, flags).id); continue; }
+    if (e.endingCheck) { endings.add(e.ending ?? getEnding(stats, flags).id); continue; }
     for (const c of e.choices) {
       const s = applyChoice(stats, c);
       const f = applyFlag(flags, c);
@@ -76,6 +76,18 @@ test("start 에서 모든 사건에 도달할 수 있고, 모든 엔딩을 볼 �
   assert.deepEqual(Object.keys(story).filter((id) => !reached.has(id)), [], "도달 불가능한 사건");
   const missing = ENDINGS.map((e) => e.id).filter((id) => !endings.has(id));
   assert.deepEqual(missing, [], "도달 불가능한 엔딩");
+});
+
+test("납치 엔딩: 여러 사건의 선택지에서 끌려갈 수 있고, 수치 판정으로는 나오지 않는다", () => {
+  const from = new Set();
+  for (const [id, e] of playable) {
+    for (const c of e.choices) {
+      if (targetsOf(c.next).includes("kidnap_event")) from.add(id);
+    }
+  }
+  assert.ok(from.size >= 15, `납치로 이어지는 사건이 ${from.size}개뿐`);
+  assert.equal(story.kidnap_event.ending, "kidnap");
+  assert.notEqual(getEnding({ affection: 0, obsession: 100, anxiety: 100 }).id, "kidnap");
 });
 
 test("모든 엔딩에 제목·글·힌트·화면 연출이 있다", () => {

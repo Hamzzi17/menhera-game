@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { STORM_COUNTS } from "../lib/chat.js";
 import { TIMING } from "../config.js";
 
 const IDLE = { key: "", count: 0, cover: false };
 
 // 집착 폭주 연출: 폰에 메시지가 하나씩 올라오다가(count) 화면 전체를 덮는다(cover).
-// on 이 true 가 되면 시작하고, 끝나면 onFinish 를 부른다.
-export function useStorm({ on, stormKey, onCover, onFinish }) {
+// on 이 true 가 되면 시작하고, total 개가 다 올라오면 화면을 덮은 뒤 onFinish 를 부른다.
+export function useStorm({ on, stormKey, total, onCover, onFinish }) {
   const [storm, setStorm] = useState(IDLE);
 
   // 타이머 안에서 항상 최신 콜백을 쓰기 위해 ref 에 담아 둔다
@@ -25,7 +24,7 @@ export function useStorm({ on, stormKey, onCover, onFinish }) {
       n += 1;
       setStorm({ key: stormKey, count: n, cover: false });
 
-      if (n < STORM_COUNTS.length) return;
+      if (n < total) return;
 
       clearInterval(interval);
 
@@ -44,7 +43,7 @@ export function useStorm({ on, stormKey, onCover, onFinish }) {
       clearInterval(interval);
       timers.forEach(clearTimeout);
     };
-  }, [on, stormKey]);
+  }, [on, stormKey, total]);
 
   const current = on && storm.key === stormKey;
 

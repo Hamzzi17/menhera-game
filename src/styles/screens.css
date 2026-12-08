@@ -64,7 +64,7 @@
 .gallery-actions {
   display: flex;
   justify-content: center;
-  gap: 10px;
+  gap: 24px;
   flex-wrap: wrap;
 }
 
@@ -130,6 +130,31 @@
   color: #ffd0ea;
 }
 
+/* 엔딩 일러스트: 장면 위를 꽉 채운다 (없으면 숨겨지고 아래 장면 연출이 보인다) */
+.ending-art {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 암전: 처음 1초는 완전히 검고, 그 뒤 천천히 밝아진다 */
+.ending-blackout {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: #000;
+  animation: blackout 2.6s ease-in forwards;
+}
+
+@keyframes blackout {
+  0%, 40% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .new-badge {
   padding: 2px 12px;
   border-radius: 999px;
@@ -152,11 +177,103 @@
 }
 
 .gallery h1 {
-  margin: 0 0 18px;
+  margin: 0;
   font-size: 28px;
   text-align: center;
   color: #ffc6e4;
   text-shadow: 0 0 14px #ff4fa3;
+}
+
+.gallery h1 span {
+  font-size: 0.7em;
+  color: #ffb3dc;
+}
+
+/* 돌아가기 버튼은 위에 붙어 있고, 기록 초기화는 맨 아래로 떨어뜨려 놓는다 */
+.gallery-header {
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: -24px -24px 12px;
+  padding: 14px 24px;
+  background: rgba(20, 6, 30, 0.92);
+  backdrop-filter: blur(6px);
+}
+
+.gallery-header::after {
+  content: "";
+  width: 110px; /* 돌아가기 버튼만큼 비워서 제목을 가운데에 둔다 */
+}
+
+.gallery-progress {
+  height: 6px;
+  margin: 0 0 18px;
+  border-radius: 999px;
+  background: rgba(255, 79, 163, 0.15);
+  overflow: hidden;
+}
+
+.gallery-progress div {
+  height: 100%;
+  background: linear-gradient(90deg, #ff4fa3, #b02cff);
+}
+
+.gallery-teaser {
+  margin: 28px 0 12px;
+  text-align: center;
+  font-size: 15px;
+  color: #ffb3dc;
+  animation: teaserBob 1.6s ease-in-out infinite;
+}
+
+@keyframes teaserBob {
+  50% { transform: translateY(4px); }
+}
+
+.gallery-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  margin: -14px -16px 12px;
+  border-radius: 13px 13px 0 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 79, 163, 0.25), rgba(20, 6, 30, 0.9));
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gallery-thumb-emoji {
+  font-size: 44px;
+}
+
+.gallery-danger {
+  margin-top: 56px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(255, 79, 163, 0.3);
+  text-align: center;
+}
+
+.text-danger {
+  padding: 6px 10px;
+  border: none;
+  background: none;
+  font-size: 12.5px;
+  color: #a88fb8;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.text-danger:hover {
+  color: #ff7a9c;
 }
 
 .gallery h2 {
@@ -222,4 +339,20 @@
 
 @media (max-width: 640px) {
   .decor-text { display: none; }
+}
+
+.gallery h1 { white-space: nowrap; }
+
+/* 잠긴 엔딩은 작게: 몇 개나 남았는지 한눈에 보이도록 */
+.gallery-card.locked .gallery-thumb {
+  aspect-ratio: auto;
+  height: 64px;
+}
+
+.gallery-card.locked .gallery-thumb-emoji { font-size: 30px; }
+
+@media (max-width: 560px) {
+  .gallery-header::after { display: none; }
+  .gallery h1 { font-size: 22px; text-align: right; }
+  .gallery-grid { grid-template-columns: 1fr; }
 }

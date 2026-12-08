@@ -1,7 +1,15 @@
 import { matches } from "../lib/engine.js";
 
 // 위에 있을수록 우선순위가 높다.
+// forced: 수치로 판정하지 않고, 특정 사건(story 의 ending: id)에서 바로 가는 엔딩
 export const ENDINGS = [
+  {
+    id: "kidnap",
+    forced: true,
+    title: "⛓️ Bad Ending: 둘만의 방",
+    text: "창문 하나 없는 방. 휴대폰은 어디에도 없고, 문은 밖에서 잠겨 있다. 소율이는 매일 아침 웃으며 문을 연다. '오빠, 오늘도 소율이만 봐야 해~'",
+    hint: "소율이를 너무 자주 서운하게 했다. 정신을 차려 보니…",
+  },
   {
     id: "true",
     when: { affectionGte: 90, anxietyLte: 20, obsessionLte: 54 },
@@ -85,14 +93,18 @@ export const ENDINGS = [
 export function getEnding(stats, flags = []) {
   return (
     ENDINGS.find(
-      (e) => matches(e.when, stats, flags) || (e.alt && matches(e.alt, stats, flags))
+      (e) => !e.forced && (matches(e.when, stats, flags) || (e.alt && matches(e.alt, stats, flags)))
     ) ?? ENDINGS[ENDINGS.length - 1]
   );
 }
 
+export const endingById = (id) => ENDINGS.find((e) => e.id === id);
+
 
 // 엔딩 화면에 쓰는 배경 / 소율의 표정 / 옷
+// public/endings/<id>.png 일러스트가 있으면 엔딩 화면과 도감에서 이 연출 대신 그 그림을 쓴다.
 export const ENDING_LOOK = {
+  kidnap:      { bg: "darkroom",   face: "lovesick", outfit: "jirai", blackout: true },
   true:        { bg: "festival",   face: "happy",   outfit: "date" },
   promise:     { bg: "photo",      face: "cute",    outfit: "date" },
   captive:     { bg: "room",       face: "yandere", outfit: "pajama" },

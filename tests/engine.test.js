@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   INITIAL_STATS, clamp, applyChoice, applyFlag, matches, resolveNext,
-  lineText, getLines, expressionAt, reactionExpression, mania,
+  lineText, getLines, expressionAt, reactionExpression, mania, strikes,
 } from "../src/lib/engine.js";
 
 test("clamp: 0~100 범위로 자른다", () => {
@@ -28,6 +28,8 @@ test("matches: Gte / Lte / hasFlags 를 모두 만족해야 true", () => {
   assert.ok(!matches({ affectionGte: 81 }, stats));
   assert.ok(matches({ hasFlags: ["a"] }, stats, ["a", "b"]));
   assert.ok(!matches({ hasFlags: ["a", "c"] }, stats, ["a"]));
+  assert.ok(matches({ lacksFlags: ["sick"] }, stats, ["a"]));
+  assert.ok(!matches({ lacksFlags: ["sick"] }, stats, ["sick"]));
   assert.ok(matches({}, stats)); // 조건이 없으면 항상 true (기본 엔딩용)
 });
 
@@ -70,4 +72,12 @@ test("reactionExpression", () => {
 test("mania: 집착과 불안의 평균(반올림)", () => {
   assert.equal(mania({ obsession: 30, anxiety: 20 }), 25);
   assert.equal(mania({ obsession: 31, anxiety: 20 }), 26);
+});
+
+test("서운한 선택(strike)은 할 때마다 strike1, strike2… 로 쌓인다", () => {
+  let flags = applyFlag([], { strike: true });
+  flags = applyFlag(flags, { text: "보통 선택" });
+  flags = applyFlag(flags, { strike: true, flag: "sick" });
+  assert.deepEqual(flags, ["strike1", "sick", "strike2"]);
+  assert.equal(strikes(flags), 2);
 });

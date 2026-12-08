@@ -17,17 +17,20 @@ export const initialThreads = () => ({
 });
 
 
-// 집착 폭주: "오빠 어디야?"가 점점 길어지며 하나씩 올라온다
+// 집착 폭주: 기본은 "오빠 어디야?"가 점점 길어지며 하나씩 올라온다.
+// 대사에 storm: [...] 문구 목록이 있으면 그 문구들이 차례로 올라온다.
 export const STORM_COUNTS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 6];
 
-export const stormItems = () =>
-  STORM_COUNTS.map((n) => ({ who: "soyul", text: Array(n).fill("오빠 어디야?").join(" ") }));
+export const stormItems = (line) =>
+  Array.isArray(line?.storm)
+    ? line.storm.map((text) => ({ who: "soyul", text }))
+    : STORM_COUNTS.map((n) => ({ who: "soyul", text: Array(n).fill("오빠 어디야?").join(" ") }));
 
 
 // 대사 한 줄 → 카톡 말풍선들 (나레이션은 카톡에 넣지 않고 대사창에서 보여 준다)
 export function itemsOf(line, stats) {
   if (line.s === "나레이션") return [];
-  if (line.fx === "storm") return stormItems();
+  if (line.fx === "storm") return stormItems(line);
   return [{ who: "soyul", text: lineText(line, stats), ...(line.time ? { time: line.time } : {}) }];
 }
 
@@ -38,7 +41,7 @@ export function buildChatItems({ lines, lineNo, stats, storm, sending, reaction,
 
   lines.slice(0, lineNo + 1).forEach((line, i) => {
     if (line.fx === "storm" && i === lineNo && storm.on) {
-      live.push(...stormItems().slice(0, storm.count));
+      live.push(...stormItems(line).slice(0, storm.count));
     } else {
       live.push(...itemsOf(line, stats));
     }

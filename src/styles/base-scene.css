@@ -289,6 +289,60 @@ button {
   animation: flash 1s ease-out forwards;
 }
 
+/* ---------- 납치 엔딩 연출 ---------- */
+
+/* 어두운 방: 소율의 방 그림을 아주 어둡게 */
+.bg-darkroom .bg-layer {
+  filter: brightness(0.22) saturate(0.5) hue-rotate(-20deg);
+}
+
+.bg-darkroom .particles,
+.bg-darkroom .decor-text {
+  display: none;
+}
+
+/* 눈앞이 핑 돌며 흐려짐 */
+.scene.fx-faint .bg-layer,
+.scene.fx-faint .character-face {
+  animation: faint 2.4s ease-in-out infinite;
+}
+
+.scene.fx-faint .vignette {
+  box-shadow: inset 0 0 220px 80px rgba(0, 0, 0, 0.95);
+  transition: box-shadow 1.2s;
+}
+
+@keyframes faint {
+  0%, 100% { filter: blur(0) brightness(0.9); transform: translateX(0) rotate(0); }
+  30% { filter: blur(5px) brightness(0.55); transform: translateX(-10px) rotate(-1.2deg); }
+  60% { filter: blur(8px) brightness(0.35); transform: translateX(8px) rotate(1deg); }
+}
+
+/* 정신을 잃었다가 깨어나는 동안에는 소율이가 보이지 않다가, 말을 걸 때 어둠 속에서 나타난다 */
+.bg-darkroom .character {
+  transition: opacity 1.4s ease-in;
+}
+
+.scene.fx-faint .character,
+.scene.fx-wake .character {
+  opacity: 0;
+}
+
+.scene.fx-wake .vignette {
+  box-shadow: inset 0 0 200px 60px rgba(0, 0, 0, 0.9);
+}
+
+/* 발그레해진 소율이 얼굴로 서서히 다가감 */
+.scene.fx-zoom .character {
+  transform-origin: 50% 30%;
+  animation: faceZoom 4.5s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+@keyframes faceZoom {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(2.6); }
+}
+
 .scene-fade {
   position: absolute;
   inset: 0;

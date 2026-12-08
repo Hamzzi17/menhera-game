@@ -14,7 +14,9 @@ const COLS = 7;
 const ROWS = 8;
 const MAX = COLS * ROWS;
 
-function BubbleStorm() {
+// texts: 이 장면의 폭주 문구 목록 (없으면 기본 "오빠 어디야?" 위주)
+function BubbleStorm({ texts }) {
+  const pool = texts?.length ? texts : TEXTS;
   const [count, setCount] = useState(1);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ function BubbleStorm() {
     y: (Math.floor(cells[i] / COLS) + 0.15 + r() * 0.7) / ROWS * 100,
     rot: -12 + r() * 24,
     size: 3.4 + r() * 3.6 + (i === 0 ? 1 : 0),
-    text: i === 0 ? "오빠 어디야?" : TEXTS[Math.floor(r() * TEXTS.length)],
+    text: i === 0 ? pool[0] : pool[Math.floor(r() * pool.length)],
     tail: r() > 0.5 ? "r" : "l",
   }));
 

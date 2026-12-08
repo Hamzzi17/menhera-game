@@ -36,7 +36,7 @@ function DialoguePanel({
         <button className="chat-hint" onClick={onContinue}>▼ 눌러서 계속</button>
       )}
       {hint === "sending" && <div className="chat-hint static">전송 중…</div>}
-      {hint === "ring" && <div className="chat-hint static">📞 전화가 왔습니다. 폰에서 수락을 눌러 주세요.</div>}
+      {hint === "ring" && <div className="chat-hint static">📞 소율이에게서 전화가 왔다.</div>}
     </div>
   );
 }

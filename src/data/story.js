@@ -33,6 +33,38 @@ const br = (branches, def) => ({ branches, default: def });
 
 const ev = (chapter, bg, lines, choices, opts = {}) => ({ chapter, bg, lines, choices, ...opts });
 
+// 소율이를 서운하게 하는 선택(R): 할 때마다 strike 가 하나씩 쌓이고, 쌓인 만큼 납치·감금 엔딩으로 끌려가기 쉬워진다.
+// 다섯 번째 서운함은 거의 무조건, 그 전이라도 집착이 높으면 납치. 단, 호감이 바닥이면 납치 대신 떠나 버린다.
+const KIDNAP_IF = [
+  { hasFlags: ["strike5"], anxietyLte: 74 },
+  { hasFlags: ["strike5"], obsessionGte: 70 },
+  { hasFlags: ["strike3"], obsessionGte: 70 },
+  { hasFlags: ["strike2"], obsessionGte: 80 },
+];
+const risky = (next, conds = KIDNAP_IF) => {
+  const kidnap = conds.map((cond) => ({ if: cond, to: "kidnap_event" }));
+  return typeof next === "string"
+    ? br(kidnap, next)
+    : br([...kidnap, ...next.branches], next.default);
+};
+const R = (text, next, affection, obsession, anxiety, flag) => ({ ...C(text, next, affection, obsession, anxiety, flag), strike: true });
+
+// 카톡 폭주 문구 (말풍선이 하나씩 쌓이다가 화면을 뒤덮는다)
+const WHERE_STORM = [
+  "오빠 뭐해?", "오빠 어디야?", "오빠 왜 내 카톡 안 읽어?", "오빠 바빠?",
+  "원랜 이 시간에 대답 잘 해줬잖아...", "오빠 나 싫어졌어?", "오빠...?", "읽어줘.",
+  "무시하지마.", "왜 연락 안 봐?", "오빠 회사 맞아?", "오빠...",
+];
+const NIGHT_STORM = [
+  "오빠 뭐해?", "오빠 자?", "오빠 나 심심해...", "뭐해...?", "오빠?",
+  "왜 내 연락 안 봐...?", "어디야?", "답장해 줘", "아니야 미안해...", "나 싫어진 거 아니지...?",
+];
+const SICK_NIGHT_STORM = [
+  "오빠 뭐해?", "오빠 자?", "많이 아파?", "약은 먹었어?", "뭐해...?",
+  "오빠 아프다고 해놓고 다른 사람 만나러 간 거 아니지...?", "왜 내 연락 안 봐...?", "어디야?",
+  "아니야 미안해... 많이 아파?", "나 싫어진 거 아니지...?",
+];
+
 const story = {
 
   // =========================================================
@@ -45,8 +77,8 @@ const story = {
     N("목요일 저녁 6시 20분. 퇴근길 지하철에서 카톡을 열어 보니 소율이의 메시지가 와 있었다.", { e: "normal" }),
   ], [
     C("미안, 퇴근하고 지하철 타느라 못 봤어!", "sns_event", 10, -5, -10),
-    C("15분 갖고 왜 그래? 바빴어.", "sns_event", -15, 15, 15),
-    C("내가 너 말고 다른 여자랑 있기라도 하겠냐ㅋㅋ", "sns_event", 5, 20, 5),
+    R("15분 갖고 왜 그래? 바빴어.", risky("sns_event"), -15, 15, 15),
+    R("내가 너 말고 다른 여자랑 있기라도 하겠냐ㅋㅋ", risky("sns_event"), 5, 20, 5),
   ], { outfit: "pajama", phone: true, clock: "12월 4일 목요일|18:20", mode: "chat" }),
 
   sns_event: ev("THU · 목요일 저녁", "chat", [
@@ -57,7 +89,7 @@ const story = {
   ], [
     C("그냥 회사 동기야. 아무 사이도 아니야.", "location_event", -5, 10, -5),
     C("사진 찍을 때만 잠시 옆에 선 거야. 걱정하지 마.", "location_event", 15, 20, -10),
-    C("너 또 시작이다... 제발 적당히 해.", "location_event", -20, 5, 20),
+    R("너 또 시작이다... 제발 적당히 해.", risky("location_event"), -20, 5, 20),
   ], { outfit: "pajama", phone: true, clock: "12월 4일 목요일|18:30", mode: "chat" }),
 
   location_event: ev("THU · 목요일 저녁", "street", [
@@ -67,7 +99,7 @@ const story = {
     }),
   ], [
     C("지하철이야. 사진 찍어서 보내줄게 ㅎㅎ", "unread_event", 10, 15, -10),
-    C("퇴근길이라 정신없어... 집 도착하면 연락할게.", "unread_event", -20, 30, 25),
+    R("퇴근길이라 정신없어... 집 도착하면 연락할게.", risky("unread_event"), -20, 30, 25),
     C("못 믿겠으면 이따 우리 집으로 올래?", "unread_event", 25, 40, -5),
   ], { outfit: "pajama", phone: true, clock: "12월 4일 목요일|18:42", mode: "chat" }),
 
@@ -75,11 +107,11 @@ const story = {
   unread_event: ev("FRI · 금요일 낮", "chat", [
     N("다음날, 나는 급하게 회의에 들어가느라 휴대폰을 가방에 넣어 두었다."),
     // 폰에는 "오빠 어디야?"가 하나씩 쌓이다가, 마지막엔 화면 전체를 뒤덮는다 (App.jsx 의 storm 처리)
-    S("yandere", "오빠 어디야?", { fx: "storm" }),
+    S("yandere", "오빠 어디야?", { fx: "storm", storm: WHERE_STORM }),
     N("회의가 끝나고 꺼낸 휴대폰에는 '안 읽음 99+'가 떠 있었다."),
   ], [
     C("미안, 회의 중이라 폰을 못 봤어. 지금 확인했어!", "unread_call_event", 10, 5, -10),
-    C("답장이 좀 늦었다고 이렇게 연달아 보내면 어떡해...", "unread_call_event", -10, 5, 15),
+    R("답장이 좀 늦었다고 이렇게 연달아 보내면 어떡해...", risky("unread_call_event"), -10, 5, 15),
     C("걱정했구나. 하나하나 다 읽었어. 금방 퇴근하고 갈게.", "unread_call_event", 8, -3, -10),
   ], { outfit: "pajama", clock: "12월 5일 금요일|15:10", mode: "chat" }),
 
@@ -90,8 +122,8 @@ const story = {
     S("normal", "그냥 목소리만 들으면 돼. 잠깐만 이렇게 있어 줘."),
   ], [
     C("걱정시켜서 미안해. 목소리 들으니까 좀 괜찮아?", "jealous_event", 8, 0, -12),
-    C("지금 이동 중이라 오래는 못 받아.", "jealous_event", -8, 8, 12),
-    C("내가 사라지기라도 한 줄 알았어? ㅋㅋ", "jealous_event", -3, 10, 6),
+    R("지금 이동 중이라 오래는 못 받아.", risky("jealous_event"), -8, 8, 12),
+    R("내가 사라지기라도 한 줄 알았어? ㅋㅋ", risky("jealous_event"), -3, 10, 6),
   ], { outfit: "pajama", incident: true, clock: "12월 5일 금요일|18:30", mode: "call" }),
 
   // 여기서 수치에 따라 이야기가 갈라진다
@@ -108,7 +140,7 @@ const story = {
     return [
       C("그런 거 아니야. 그냥 요즘 좀 바빴던 거야.", to, 10, 5, -10),
       C("내가 요즘 표현을 잘 못했나 봐. 미안해.", to, 15, 10, -15),
-      C("안 좋아하면 널 왜 만나겠냐ㅋㅋ 왜 자꾸 의심해?", to, -5, 20, 15),
+      R("안 좋아하면 널 왜 만나겠냐ㅋㅋ 왜 자꾸 의심해?", risky(to), -5, 20, 15),
     ];
   })(), { outfit: "pajama", phone: true, clock: "12월 5일 금요일|23:02", mode: "chat" }),
 
@@ -123,7 +155,7 @@ const story = {
   ], [
     C("여기 있어. 네가 잠들 때까지 얘기하자.", "morning_visit_event", 10, 10, -15),
     C("무서운 꿈이었구나. 나 어디 안 가. 내일 아침에 같이 밥 먹자.", "morning_visit_event", 15, 0, -15),
-    C("새벽 3시야... 내일 얘기하면 안 돼?", "morning_visit_event", -15, 10, 20),
+    R("새벽 3시야... 내일 얘기하면 안 돼?", risky("morning_visit_event"), -15, 10, 20),
   ], { outfit: "pajama", phone: true, clock: "12월 6일 토요일|03:12", mode: "call" }),
 
   morning_visit_event: ev("SAT · 토요일 아침", "morning", [
@@ -133,7 +165,7 @@ const story = {
   ], [
     C("들어와서 같이 먹자. 커피도 내려 줄게.", "weekend_plan", 10, 5, -10),
     C("고마워. 근데 다음엔 미리 연락해 줘. 나도 준비하고 싶어.", "weekend_plan", 5, -10, -5),
-    C("우리 집 위치... 어떻게 알았어?", "weekend_plan", -10, 10, 15),
+    R("우리 집 위치... 어떻게 알았어?", risky("weekend_plan"), -10, 10, 15),
   ], { outfit: "jirai", clock: "12월 6일 토요일|09:00" }),
 
   company_event: ev("SAT · 토요일 오전", "street", [
@@ -143,7 +175,7 @@ const story = {
     }),
   ], [
     C("와, 진짜 놀랐다. 추워 보이는데 얼른 들어가자.", "coworker_event", 10, 10, -10),
-    C("미리 말해줬으면 좋았을 텐데... 오늘은 약속 있어.", "coworker_event", -15, 15, 15),
+    R("미리 말해줬으면 좋았을 텐데... 오늘은 약속 있어.", risky("coworker_event"), -15, 15, 15),
     C("다음부터는 연락하고 와줘. 나도 준비하고 싶어.", "coworker_event", 5, -10, -5),
   ], { outfit: "street", clock: "12월 6일 토요일|11:00" }),
 
@@ -155,7 +187,7 @@ const story = {
   ], [
     C("소율이 어깨를 감싸며 \"내 여자친구야. 소율아, 인사해.\"", "weekend_plan", 10, 10, -10),
     C("\"지연 씨, 먼저 가볼게요.\" 하고 소율이를 데리고 자리를 뜬다.", "weekend_plan", 5, 0, -5),
-    C("지연과 웃으며 회사 얘기를 이어간다.", "weekend_plan", -20, 25, 25),
+    R("지연과 웃으며 회사 얘기를 이어간다.", risky("weekend_plan"), -20, 25, 25),
   ], { outfit: "street", incident: true, clock: "12월 6일 토요일|11:10" }),
 
   calm_morning_event: ev("SAT · 토요일 아침", "chat", [
@@ -163,7 +195,7 @@ const story = {
     S("happy", "오빠 일어났어? 오늘 날씨 너무 좋아. 우리 놀러 가자!"),
   ], [
     C("좋아, 어디 갈래? 금방 준비할게.", "weekend_plan", 10, 0, -5),
-    C("졸려... 한 시간만 더 자고 나갈게.", "weekend_plan", -5, 5, 5),
+    R("졸려... 한 시간만 더 자고 나갈게.", risky("weekend_plan"), -5, 5, 5),
     C("나도 가고 싶은 데 생각해 뒀어.", "weekend_plan", 8, -3, -3),
   ], { outfit: "pajama", phone: true, clock: "12월 6일 토요일|09:00", mode: "chat" }),
 
@@ -191,7 +223,7 @@ const story = {
   ], [
     C("고양이를 소율이 무릎에 올려 주고 사진을 찍어 준다.", "cafe_incident", 10, 0, -10),
     C("\"나는 소율이 쪽이 더 좋은데?\"", "cafe_incident", 8, 10, -5),
-    C("\"고양이도 내 매력을 아는구나ㅋㅋ\"", "cafe_incident", -8, 5, 10),
+    R("\"고양이도 내 매력을 아는구나ㅋㅋ\"", risky("cafe_incident"), -8, 5, 10),
   ], { outfit: "date", clock: "12월 6일 토요일|15:00" }),
 
   cafe_incident: ev("SAT · 고양이 카페", "cafe", [
@@ -201,8 +233,8 @@ const story = {
     S("yandere", "...오빠, 방금 그 사람 되게 오래 쳐다봤다? 고양이한테도 뺏기고, 직원한테도 뺏기는 거야?"),
   ], [
     C("\"지갑 찾아 줘서 고마웠을 뿐이야. 나가서 산책할까?\"", "date_end", 8, -3, -8),
-    C("\"질투하는 거야? 귀엽네ㅋㅋ\"", "date_end", 3, 15, 5),
-    C("\"소율아, 직원분께 그런 눈빛은 실례야.\"", "date_end", -12, 5, 15),
+    R("\"질투하는 거야? 귀엽네ㅋㅋ\"", risky("date_end"), 3, 15, 5),
+    R("\"소율아, 직원분께 그런 눈빛은 실례야.\"", risky("date_end"), -12, 5, 15),
   ], { outfit: "date", incident: true, clock: "12월 6일 토요일|15:20" }),
 
   // ---- 영화관 ----
@@ -212,19 +244,19 @@ const story = {
     N("영화가 시작되고 30분쯤 지났을 때, 내 주머니에서 휴대폰이 진동했다."),
   ], [
     C("무음으로 바꾸고 주머니에 넣는다.", "movie_incident", 3, 5, 5),
-    C("화면을 확인한다.", "movie_incident", -5, 10, 10),
+    R("화면을 확인한다.", risky("movie_incident"), -5, 10, 10),
     C("\"회사 단톡이야.\" 소율이에게 먼저 보여 준다.", "movie_incident", 8, 10, -8),
   ], { outfit: "date", notify: { at: 2, who: "jiyeon", text: "다음 주 팀 회식 참석 체크해야 해서요~ 오실 거죠? 🙂" }, clock: "12월 6일 토요일|15:00" }),
 
   movie_incident: ev("SAT · 영화관", "movie", [
     N("영화는 클라이맥스였다. 그런데 소율이가 내 소매를 꼭 잡았다."),
-    S("normal", "영화 내용이 하나도 안 들어와. 옆에 앉아 있는데도 오빠가 너무 멀어."),
+    S("sad", "...오빠, 아까 진동 울린 거 누구야? 영화 끝나고 말해 줄 거지?", { if: { obsessionLte: 44 } }),
     S("yandere", "아까 화면에 뜬 이름 봤어. 회식 사진 속 그 사람이랑 같은 이름이더라.", { if: { obsessionGte: 45 } }),
     N("스크린에서는 주인공이 이별을 고하는 장면이 흘러나왔다."),
   ], [
     C("소율이 손을 꼭 잡고 속삭인다. \"끝나고 다 얘기해 줄게. 지금은 같이 보자.\"", "date_end", 10, 0, -10),
     C("휴대폰을 건넨다. \"보고 싶으면 봐도 돼. 숨길 거 없어.\"", "date_end", 10, 20, -15, "phone_open"),
-    C("\"영화관에서 이러지 마. 나중에 얘기해.\"", "date_end", -15, 10, 20),
+    R("\"영화관에서 이러지 마. 나중에 얘기해.\"", risky("date_end"), -15, 10, 20),
   ], { outfit: "date", incident: true, clock: "12월 6일 토요일|15:20" }),
 
   // ---- 놀이공원 ----
@@ -235,7 +267,7 @@ const story = {
   ], [
     C("벤치에 앉히고 물을 사 온다.", "park_incident", 10, 0, -5),
     C("\"업어 줄까?\" 하고 장난을 친다.", "park_incident", 5, 5, -3),
-    C("\"그러게 왜 탄다고 했어ㅋㅋ\"", "park_incident", -8, 5, 8),
+    R("\"그러게 왜 탄다고 했어ㅋㅋ\"", risky("park_incident"), -8, 5, 8),
   ], { outfit: "date", clock: "12월 6일 토요일|15:00" }),
 
   park_incident: ev("SAT · 놀이공원", "park", [
@@ -253,7 +285,7 @@ const story = {
   ], [
     C("소율이를 꼭 안는다. \"내가 어떻게 널 두고 가.\"", "ferris_event", 12, 10, -20),
     C("보조배터리로 폰을 충전해 주며 \"다음엔 서로 위치를 공유하자.\"", "ferris_event", 8, -10, -15, "share_loc"),
-    C("\"왜 가만히 있지 않았어? 나 얼마나 찾았는데.\"", "ferris_event", -12, 5, 15),
+    R("\"왜 가만히 있지 않았어? 나 얼마나 찾았는데.\"", risky("ferris_event"), -12, 5, 15),
   ], { outfit: "date", clock: "12월 6일 토요일|16:00" }),
 
   ferris_event: ev("SAT · 관람차", "festival", [
@@ -263,7 +295,7 @@ const story = {
   ], [
     C("\"끝나지 않아. 다음 주에도 그다음 주에도 같이 올 거야.\"", "date_end", 12, 5, -12, "promise"),
     C("\"무서울 때는 말해 줘. 그때마다 이렇게 손잡아 줄게.\"", "date_end", 10, -5, -15, "promise"),
-    C("\"야경 봐봐ㅋㅋ 분위기 깨지 말고.\"", "date_end", -5, 0, 5),
+    R("\"야경 봐봐ㅋㅋ 분위기 깨지 말고.\"", risky("date_end"), -5, 0, 5),
   ], { outfit: "date", clock: "12월 6일 토요일|18:30" }),
 
   // ---- 데이트 끝 ----
@@ -273,7 +305,7 @@ const story = {
   ], [
     C("\"10분만 더 얘기하다 들어가자.\"", "photo_event", 8, 10, -5),
     C("\"들어가서 씻고 톡해. 푹 자고.\"", "photo_event", 5, -5, -3),
-    C("\"나도 피곤해서... 오늘은 들어가자.\"", "photo_event", -8, 5, 10),
+    R("\"나도 피곤해서... 오늘은 들어가자.\"", risky("photo_event"), -8, 5, 10),
   ], { outfit: "date", clock: "12월 6일 토요일|23:02" }),
 
 
@@ -299,7 +331,9 @@ const story = {
   ], [
     C("\"응, 지금 사귀는 사람이야. 잘 지내.\" 소율이 손을 잡고 자리를 뜬다.", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), 10, 5, -10),
     C("가볍게 인사하고 소율이에게 \"사진 나왔다, 보자!\"", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), 5, -3, -5),
-    C("하윤과 반갑게 근황을 묻는다.", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), -20, 20, 25),
+    // 전 여자친구와 반갑게 이야기하는 건 특히 위험하다 (문턱이 더 낮다)
+    // 전 여자친구 앞이라 소율이는 그 자리에선 참는다 (서운함은 쌓이지만 바로 납치하지는 않는다)
+    R("하윤과 반갑게 근황을 묻는다.", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), -20, 20, 25),
   ], { outfit: "street", incident: true, clock: "12월 10일 수요일|19:10" }),
 
   // 불안이 높을 때: 비 오는 밤
@@ -310,7 +344,7 @@ const story = {
   ], [
     C("우산을 소율이 쪽으로 기울인다. \"지금 내 옆에 있는 사람은 너야.\"", "anniversary_event", 12, 5, -18),
     C("\"먼저 몸부터 말리자. 카페 들어가서 얘기해.\"", "anniversary_event", 8, -5, -10),
-    C("\"그만해. 전 여자친구 얘기 하루에 몇 번째야.\"", "anniversary_event", -15, 10, 20),
+    R("\"그만해. 전 여자친구 얘기 하루에 몇 번째야.\"", risky("anniversary_event"), -15, 10, 20),
   ], { outfit: "street", clock: "12월 11일 목요일|19:30" }),
 
   // 불안이 낮을 때: 친구 모임
@@ -322,7 +356,7 @@ const story = {
   ], [
     C("\"그건 옛날 얘기야. 지금은 소율이한테 제일 먼저 답장해.\"", "anniversary_event", 8, 5, -10),
     C("소율이 손을 잡고 \"야, 그런 얘기는 그만해.\"", "anniversary_event", 10, -3, -12),
-    C("\"맞아ㅋㅋ 근데 그게 뭐.\" 하고 같이 웃는다.", "anniversary_event", -10, 5, 15),
+    R("\"맞아ㅋㅋ 근데 그게 뭐.\" 하고 같이 웃는다.", risky("anniversary_event"), -10, 5, 15),
   ], { outfit: "date", incident: true, clock: "12월 13일 토요일|18:30" }),
 
 
@@ -344,7 +378,8 @@ const story = {
     return [
       C("고마워. 가방에 달고 다닐게.", to, 15, 5, -10),
       C("나도 준비했어. 같이 사진 찍으러 가자.", to, 20, 5, -10),
-      C("...100일이었구나. 미안, 깜빡했어.", to, -20, 10, 25),
+      // 100일까지 잊을 만큼 마음이 식었으면(호감 35 미만) 붙잡지 않고 놓아 버린다
+      R("...100일이었구나. 미안, 깜빡했어.", risky(to, KIDNAP_IF.map((c) => ({ ...c, affectionGte: 35 }))), -20, 10, 25),
     ];
   })(), { outfit: "date", clock: "12월 14일 일요일|18:00" }),
 
@@ -360,17 +395,21 @@ const story = {
 
   // 집착도가 높을 때: 도어락
   sick_event: ev("MON · 감기", "room", [
-    N("다음 날 아침, 감기 기운에 이불 속에서 끙끙대는데 현관에서 도어락 소리가 났다."),
+    N("100일 데이트를 마치고 돌아온 밤, 으슬으슬 춥더니 열이 39도까지 올랐다."),
+    N("소율이에게 '나 감기 심하게 걸린 것 같아… 약 먹고 먼저 잘게'라고 카톡을 보내 놓고, 그대로 잠이 들었다."),
+    N("다음 날 아침, 이불 속에서 끙끙 앓고 있는데 현관에서 도어락 소리가 났다."),
     S("happy", "오빠 아프다길래 죽 사 왔어! 아, 비밀번호는 지난번에 오빠가 누르는 거 봤어. 놀라지 마."),
   ], [
-    C("\"고마워. 근데 비밀번호는 바꿀게. 이건 서로 지켜야 할 선이야.\"", "late_night_event", 0, -15, 5),
-    C("\"정말 고마워. 죽 먹을래.\"", "late_night_event", 10, 15, -10),
-    C("\"남의 집에 어떻게 그냥 들어와?!\"", "late_night_event", -15, 5, 20),
+    C("\"고마워. 근데 비밀번호는 바꿀게. 이건 서로 지켜야 할 선이야.\"", "late_night_event", 0, -15, 5, "sick"),
+    C("\"정말 고마워. 죽 먹을래.\"", "late_night_event", 10, 15, -10, "sick"),
+    R("\"남의 집에 어떻게 그냥 들어와?!\"", risky("late_night_event"), -15, 5, 20, "sick"),
   ], { outfit: "pajama", incident: true, clock: "12월 15일 월요일|08:30" }),
 
   late_night_event: ev("MON · 밤", "night", [
     N("샤워를 마치고 나오니 휴대폰 화면에 카톡 알림이 가득 쌓여 있었다.", { if: { anxietyGte: 30 } }),
-    S("sad", "오빠 어디야?", { fx: "storm", if: { anxietyGte: 30 } }),
+    // 아픈 날(감기 사건을 겪은 날)에는 걱정과 의심이 섞인다
+    S("sad", "오빠 뭐해?", { fx: "storm", storm: SICK_NIGHT_STORM, if: { anxietyGte: 30, hasFlags: ["sick"] } }),
+    S("sad", "오빠 뭐해?", { fx: "storm", storm: NIGHT_STORM, if: { anxietyGte: 30, lacksFlags: ["sick"] } }),
     N("하루가 끝나가는 밤. 휴대폰이 짧게 울렸다.", { if: { anxietyLte: 29 } }),
     S("cute", "오빠... 나 아직 안 자.", {
       mid: "오빠... 나 아직 안 자. 오빠도 안 자고 있지?",
@@ -379,8 +418,30 @@ const story = {
   ], [
     C("왜 안 자고 있어? 무슨 일 있어?", "check_ending", 10, 5, -10),
     C("나도 아직 안 잤어. 조금 더 얘기할까?", "check_ending", 15, 15, -5),
-    C("이제 자자. 내일 얘기하면 안 될까?", "check_ending", -5, 20, 20),
+    R("이제 자자. 내일 얘기하면 안 될까?", risky("check_ending"), -5, 20, 20),
   ], { outfit: "pajama", phone: true, clock: "12월 15일 월요일|23:02", mode: "chat" }),
+
+
+  // =========================================================
+  // 납치·감금 엔딩: 소율이를 서운하게 하는 선택(risky)에서 수치가 높으면 어디서든 끌려온다
+  // 대사를 다 보면 선택지 없이 바로 엔딩으로 간다 (ending: 엔딩 id)
+  // =========================================================
+
+  kidnap_event: {
+    chapter: "???",
+    bg: "darkroom",
+    outfit: "jirai",
+    clock: "날짜 모름|03:33",
+    endingCheck: true,
+    ending: "kidnap",
+    lines: [
+      N("어...? 갑자기 눈앞이 핑 돌더니 시야가 흐려졌다.", { fx: "faint", e: "yandere" }),
+      N("정신을 차려 보니 어느 어두컴컴한 방 안이었다.", { fx: "wake", e: "yandere" }),
+      S("yandere", "오빠, 일어났어?"),
+      S("sad", "오빠가 자꾸 다른 사람들만 신경 쓰길래... 소율이도 어쩔 수 없었어ㅠ"),
+      S("lovesick", "우리 앞으로는 평생 둘이서만 함께 하는 거야~", { fx: "zoom" }),
+    ],
+  },
 
 
   // =========================================================
