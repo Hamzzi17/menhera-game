@@ -27,9 +27,9 @@
   flex: none;
 }
 
-/* 소율이는 화면 오른쪽, 폰(카톡·전화·알림)은 왼쪽. 왼쪽 폰 → 오른쪽 소율이 순서로 읽힌다 */
+/* 폰이 없을 때 소율이는 화면 가운데. 폰 장면에서는 왼쪽이 폰, 오른쪽이 소율이 */
 .stage .character {
-  left: 68%;
+  left: 50%;
   height: 97%;
 }
 
@@ -72,8 +72,9 @@
   z-index: 12;
 }
 
+/* 폰 장면: 소율이는 오른쪽 대사창(45%~97%)의 가운데 */
 .stage.with-phone .character {
-  left: 63%;
+  left: 71%;
 }
 
 .stage.with-phone .panel {
@@ -83,8 +84,9 @@
   width: 52%;
 }
 
+/* 대사창 높이는 세 줄 분량으로 고정해, 글자가 찍히거나 안내 문구가 생겨도 창이 움직이지 않는다 */
 .stage .dialogue {
-  min-height: clamp(96px, 16vh, 150px);
+  min-height: 0;
   padding: 22px 26px 16px;
   background: rgba(14, 4, 24, 0.72);
   backdrop-filter: blur(6px);
@@ -95,7 +97,11 @@
 .stage .dialogue-text {
   font-size: clamp(17px, 0.9vw + 11px, 26px);
   line-height: 1.65;
+  min-height: calc(3 * 1.65em);
 }
+
+/* 아직 찍히지 않은 글자는 자리만 차지한다 (줄이 늘거나 단어가 다음 줄로 튀지 않도록) */
+.dialogue-text .ghost { visibility: hidden; }
 
 .stage .speaker {
   font-size: clamp(14px, 0.5vw + 10px, 19px);
@@ -104,6 +110,13 @@
 .stage .chat-hint {
   background: rgba(30, 10, 40, 0.7);
   backdrop-filter: blur(6px);
+}
+
+/* 안내 문구(눌러서 계속 · 전화가 왔다)는 대사창 위에 떠 있어서 대사창을 밀어 올리지 않는다 */
+.stage .panel .chat-hint {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
 }
 
 /* ---------- 선택지: 반투명, 중앙에서 조금 아래 ---------- */
@@ -154,24 +167,19 @@
 
 /* ---------- 수치 게이지 ---------- */
 
+/* 선택지 자리를 가리지 않도록 화면 오른쪽 가운데에 뜬다 */
 .gauge-layer {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 56%;
+  right: 2.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(30%, 380px);
   z-index: 15;
-  display: flex;
-  justify-content: center;
   pointer-events: none;
 }
 
-.stage.with-phone .gauge-layer {
-  left: auto;
-  width: 58%;
-}
-
 .stat-gauge {
-  width: min(86%, 440px);
+  width: 100%;
   padding: 14px 20px 12px;
   border-radius: 18px;
   background: rgba(12, 3, 20, 0.72);
@@ -239,10 +247,10 @@
 }
 
 @keyframes gaugeIn {
-  0% { opacity: 0; transform: translateY(12px) scale(0.96); }
-  8% { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translateX(24px); }
+  8% { opacity: 1; transform: translateX(0); }
   82% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateX(8px); }
 }
 
 /* ---------- 폰 자리 ---------- */
@@ -462,8 +470,9 @@
   .stage.with-phone.choosing .phone-layer.call { top: 7%; bottom: 36%; }
   .stage.with-phone .choice-layer { top: auto; bottom: 2%; }
   .stage.with-phone .panel { left: 50%; transform: translateX(-50%); width: 92%; }
-  .stage.with-phone .choice-layer,
-  .stage.with-phone .gauge-layer { width: 100%; }
+  .stage.with-phone .choice-layer { width: 100%; }
+  /* 세로 화면은 옆자리가 좁아서 게이지를 위쪽 가운데에 띄운다 */
+  .gauge-layer { top: 12%; left: 50%; right: auto; transform: translateX(-50%); width: min(88%, 380px); }
   .phone-layer.chat, .phone-layer.call { left: 0; width: 100%; }
   .phone-layer.notify { width: 70%; }
 }

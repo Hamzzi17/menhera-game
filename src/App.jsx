@@ -577,7 +577,7 @@ function App() {
         </div>
       )}
 
-      {/* 수치 게이지: 선택지 아래 중앙 */}
+      {/* 수치 게이지: 화면 오른쪽 가운데 */}
       {gauge && !showChoices && (
         <div className="gauge-layer">
           <StatGauge key={gauge.id} before={gauge.before} after={gauge.after} />

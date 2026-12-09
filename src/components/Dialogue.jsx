@@ -69,6 +69,7 @@ function Dialogue({ speaker, text, onComplete }) {
 
       <div className="dialogue-text">
         {displayText}
+        <span className="ghost" aria-hidden="true">{text.slice(displayText.length)}</span>
       </div>
 
       {finished && (

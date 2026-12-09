@@ -37,6 +37,8 @@ export function HudButtons({ unread, onPhone, onMenu, phoneDisabled, phoneTip })
 }
 
 export function StatMenu({ stats, onClose, onTitle }) {
+  const [confirming, setConfirming] = useState(false);
+
   return (
     <div className="menu-overlay" onClick={onClose}>
       <div className="menu-card" onClick={(e) => e.stopPropagation()}>
@@ -58,8 +60,22 @@ export function StatMenu({ stats, onClose, onTitle }) {
 
         <div className="menu-actions">
           <button className="restart" onClick={onClose}>계속하기</button>
-          <button className="ghost" onClick={onTitle}>타이틀로</button>
+          <button className="ghost" onClick={() => setConfirming(true)}>타이틀로</button>
         </div>
+
+        {/* 실수로 눌러도 바로 나가지 않도록 한 번 더 묻는다 */}
+        {confirming && (
+          <div className="menu-confirm">
+            <p>
+              게임을 중단하고 타이틀로 돌아갈까요?
+              <small>지금 진행 중인 이야기는 저장되지 않아요. 엔딩 도감에 모은 엔딩은 그대로 남아요.</small>
+            </p>
+            <div className="menu-actions">
+              <button className="restart" onClick={() => setConfirming(false)}>계속 플레이</button>
+              <button className="ghost" onClick={onTitle}>타이틀로 돌아가기</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -90,7 +106,7 @@ function GaugeBar({ gauge, value, from = value, go = true }) {
   );
 }
 
-// 선택 직후 선택지 아래 중앙에 잠깐 나타난다. 바뀐 수치만 제목에 보여 준다.
+// 선택 직후 화면 오른쪽 가운데에 잠깐 나타난다. 바뀐 수치만 제목에 보여 준다.
 export function StatGauge({ before, after }) {
   const [go, setGo] = useState(false);
 

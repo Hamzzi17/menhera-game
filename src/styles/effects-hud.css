@@ -152,6 +152,38 @@
   gap: 10px;
 }
 
+.menu-card { position: relative; }
+
+/* 타이틀로 나가기 전 확인: 메뉴 카드 위를 덮는다 */
+.menu-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 22px;
+  border-radius: 16px;
+  background: #1c0a28;
+  animation: stormFade 0.18s ease-out;
+}
+
+.menu-confirm p {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #ffc6e4;
+}
+
+.menu-confirm small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #b9a3c8;
+}
+
 .panel.locked {
   pointer-events: none;
   opacity: 0.55;
