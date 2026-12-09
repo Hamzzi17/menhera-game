@@ -5,7 +5,7 @@ import { endingById, getEnding } from "./data/endings.js";
 import { CONTACTS } from "./data/contacts.js";
 
 import {
-  INITIAL_STATS, applyChoice, applyFlag, declineCallStats, expressionAt, getLines,
+  INITIAL_STATS, applyChoice, applyFlag, choiceMood, declineCallStats, expressionAt, getLines,
   lineText, reactionExpression, resolveNext,
 } from "./lib/engine.js";
 import { formatTime, parseClock, stamp } from "./lib/clock.js";
@@ -118,9 +118,6 @@ function App() {
     ? (current.ending ? endingById(current.ending) : getEnding(stats, flags))
     : null;
 
-  // 감금 장면·납치 엔딩에서는 잔잔한 배경음악을 거의 꺼 둔다
-  const darkMood = screen === "play" && (ending ? ending.id === "kidnap" : current.bg === "darkroom");
-  useEffect(() => { setDarkMood(darkMood); }, [darkMood]);
 
   // 전화: 맨 앞의 나레이션은 '수신 중' 화면에서 보여 준다
   const firstSpoken = lines.findIndex((l) => l.s !== "나레이션");
@@ -145,6 +142,17 @@ function App() {
   const shownNo = ringing ? Math.min(lineNo, Math.max(ringCount - 1, 0)) : lineNo;
   const line = lines[shownNo];
   const lineExpression = line ? expressionAt(lines, shownNo) : "normal";
+
+  // 배경: 대사에 bg 가 있으면 그 대사 동안만 바꾼다.
+  // bg: "prev" 는 직전 사건의 배경 (예: 납치 직전, 보고 있던 장소가 그대로 흔들리며 흐려진다)
+  const prevEvent = history.length ? story[history[history.length - 1].event] : null;
+  const usePrev = line?.bg === "prev" && prevEvent;
+  const sceneBg = usePrev ? prevEvent.bg : (line?.bg && line.bg !== "prev" ? line.bg : current.bg);
+  const sceneTime = usePrev ? parseClock(prevEvent).time : clock.time;
+
+  // 감금 장면·납치 엔딩에서는 잔잔한 배경음악 대신 음산한 음악을 튼다
+  const darkMood = screen === "play" && (ending ? ending.id === "kidnap" : sceneBg === "darkroom");
+  useEffect(() => { setDarkMood(darkMood); }, [darkMood]);
 
   const curLine = lines[lineNo];
   const curIsNarr = curLine?.s === "나레이션";
@@ -278,6 +286,9 @@ function App() {
       nextPlace: nextPlaceOf(current, story[nextId]),
       // 다음 사건에서 장소를 고르게 되면 그 후보를 알려 준다 (없는 장소를 지어내지 않도록)
       nextOptions: story[nextId]?.places,
+      // 이 선택으로 소율이 안심했는지 서운했는지 (대사가 수치 변화와 어긋나지 않도록)
+      mood: choiceMood(choice),
+      hint: choice.aiHint,
     });
 
     if (isChat) replyInChat({ choice, nextId, ticket, askAI });
@@ -499,8 +510,8 @@ function App() {
       />
 
       <Scene
-        bg={current.bg}
-        time={clock.time}
+        bg={sceneBg}
+        time={sceneTime}
         expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
         incident={current.incident}
         fx={reaction ? null : line?.fx}

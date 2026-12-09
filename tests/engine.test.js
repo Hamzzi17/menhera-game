@@ -2,8 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   INITIAL_STATS, clamp, applyChoice, applyFlag, matches, resolveNext,
-  lineText, getLines, expressionAt, reactionExpression, shownChanged, strikes, declineCallStats,
+  lineText, getLines, expressionAt, reactionExpression, shownChanged, strikes, declineCallStats, choiceMood,
 } from "../src/lib/engine.js";
+
+test("choiceMood: 선택 수치로 소율의 마음을 정한다 (AI 대사가 수치와 어긋나지 않도록)", () => {
+  // 영화관: 손을 잡고 "끝나고 다 얘기해 줄게" (불안 -5) → 안심
+  assert.equal(choiceMood({ affection: 5, obsession: 0, anxiety: -5 }), "reassured");
+  assert.equal(choiceMood({ affection: 2, obsession: -10, anxiety: -3 }), "boundary");
+  assert.equal(choiceMood({ affection: 0, obsession: -15, anxiety: 5 }), "mild");
+  assert.equal(choiceMood({ affection: -15, obsession: 5, anxiety: 20, strike: true }), "hurt");
+});
 
 test("clamp: 0~100 범위로 자른다", () => {
   assert.equal(clamp(-5), 0);

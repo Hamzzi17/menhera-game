@@ -62,6 +62,14 @@ export function expressionAt(lines, i) {
   return "normal";
 }
 
+// 선택을 받은 소율의 마음 (AI 대사가 수치 변화와 반대되는 감정을 말하지 않도록 함께 보낸다)
+//  hurt: 서운하게 하는 선택 / boundary: 다정하게 선을 긋는 선택 / reassured: 안심시키는 선택 / mild: 그 밖에 조금 서운한 선택
+export function choiceMood(choice) {
+  if (choice.strike) return "hurt";
+  if (choice.anxiety < 0) return choice.obsession < 0 ? "boundary" : "reassured";
+  return choice.anxiety > 0 ? "mild" : "reassured";
+}
+
 // 선택 직후 소율의 표정 (AI 대사를 기다리는 동안, 또는 AI가 표정을 안 정해 줬을 때)
 // 다정한 선택(호감 +3 이상: 데이트 제안, 안아 주기, 사과 등)에는 기뻐한다.
 // 호감 +1~2 는 선을 긋거나 해명하는 선택이라 평소 표정.

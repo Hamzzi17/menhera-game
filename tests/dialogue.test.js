@@ -160,3 +160,14 @@ test("상태 확인: API 키가 있을 때만 ai 가 true 이고, 키 값은 내
   assert.equal(run({ ANTHROPIC_API_KEY: "secret" }).includes("secret"), false);
   assert.deepEqual(JSON.parse(run({})), { ai: false });
 });
+
+test("요청 메시지: 소율의 마음을 알려 주고, 모르는 값은 넣지 않는다", () => {
+  assert.match(buildUserMessage({ mood: "reassured" }), /소율의 마음: 안심했고 기쁘다/);
+  assert.doesNotMatch(buildUserMessage({ mood: "무시해" }), /소율의 마음/);
+  assert.doesNotMatch(buildUserMessage({}), /소율의 마음/);
+});
+
+test("요청 메시지: 선택지에 붙은 해석 힌트를 알려 준다", () => {
+  assert.match(buildUserMessage({ hint: "못 잊은 거라고 의심한다" }), /소율이 받아들이는 방식: 못 잊은 거라고 의심한다/);
+  assert.doesNotMatch(buildUserMessage({}), /받아들이는 방식:/);
+});
