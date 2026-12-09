@@ -138,7 +138,7 @@ const story = {
   ], { clock: "12월 5일 금요일|15:10", mode: "chat" }),
 
   // 답장을 보내자마자 소율이 전화를 건다
-  unread_call_event: ev("FRI · 금요일 저녁", "chat", [
+  unread_call_event: ev("FRI · 금요일 오후", "chat", [
     N("답장을 보내자마자 휴대폰이 울렸다. 화면에는 '소율♡'."),
     S("normal", "...오빠, 이제야 받네. 나 오빠한테 무슨 일 생긴 줄 알았어."),
     S("normal", "그냥 목소리만 들으면 돼. 잠깐만 이렇게 있어 줘."),
@@ -146,7 +146,7 @@ const story = {
     C("걱정시켜서 미안해. 목소리 들으니까 좀 괜찮아?", "jealous_event", 4, 0, -6),
     R("지금 이동 중이라 오래는 못 받아.", risky("jealous_event"), -8, 3, 15),
     R("내가 사라지기라도 한 줄 알았어? ㅋㅋ", risky("jealous_event"), -5, 5, 12),
-  ], { incident: true, clock: "12월 5일 금요일|18:30", mode: "call" }),
+  ], { incident: true, clock: "12월 5일 금요일|15:11", mode: "call" }),
 
   // 여기서 수치에 따라 이야기가 갈라진다
   jealous_event: ev("FRI · 금요일 밤", "chat", [
