@@ -16,6 +16,11 @@ test("요청 메시지: 현재 상황(날짜·요일·시각)과 다음 장소�
   assert.match(buildUserMessage({ nextPlace: "영화관" }), /다음 장소: 영화관/);
 });
 
+test("요청 메시지: 다음에 고를 장소 후보가 있으면 알려 준다", () => {
+  assert.match(buildUserMessage({ nextOptions: ["고양이 카페", "영화관", "놀이공원"] }), /고를 수 있는 곳: 고양이 카페, 영화관, 놀이공원/);
+  assert.doesNotMatch(buildUserMessage({}), /고를 수 있는 곳/);
+});
+
 test("분당 호출 제한: 한도를 넘으면 막고, 1분이 지나면 다시 허용한다", () => {
   let t = 0;
   const check = createRateLimiter({ perMinute: 2, perDay: 100, now: () => t });

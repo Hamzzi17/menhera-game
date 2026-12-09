@@ -1,4 +1,4 @@
-import Background, { BACKGROUNDS } from "../art/Backgrounds";
+import Background, { labelFor } from "../art/Backgrounds";
 import { rng } from "../art/shapes";
 import Character from "./Character";
 
@@ -35,15 +35,14 @@ function Particles({ seed }) {
 }
 
 // fx: 지금 대사의 화면 효과 (faint: 눈앞이 핑 돌며 흐려짐, zoom: 소율이 얼굴로 서서히 다가감)
-function Scene({ bg = "chat", expression, outfit, phone, incident, fx, eventKey, dim, children }) {
-  const info = BACKGROUNDS[bg] ?? BACKGROUNDS.chat;
+function Scene({ bg = "chat", time, expression, outfit, phone, incident, fx, eventKey, dim, children }) {
   const pair = BRIGHT.includes(bg) ? DECOR_TEXT[2] : DECOR_TEXT[bg.length % 2];
 
   return (
     <div className={`scene bg-${bg} ${dim ? "dim" : ""} ${fx ? `fx-${fx}` : ""}`}>
 
       <div className="bg-layer">
-        <Background bg={bg} />
+        <Background bg={bg} time={time} />
         <img
           key={bg}
           className="bg-photo"
@@ -64,7 +63,7 @@ function Scene({ bg = "chat", expression, outfit, phone, incident, fx, eventKey,
 
       <div className="vignette" />
 
-      <span className="scene-label">{info.label}</span>
+      <span className="scene-label">{labelFor(bg, time)}</span>
 
       {/* 장소가 바뀔 때만 잠깐 어두워졌다가 밝아진다 (key 가 bg 라서 같은 장소 안에서는 다시 재생되지 않는다) */}
       <div className="scene-fade" key={`fade-${bg}`} aria-hidden="true" />

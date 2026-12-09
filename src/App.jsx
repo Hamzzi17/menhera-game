@@ -9,7 +9,7 @@ import {
   lineText, reactionExpression, resolveNext,
 } from "./lib/engine.js";
 import { formatTime, parseClock, stamp } from "./lib/clock.js";
-import { BACKGROUNDS } from "./art/Backgrounds";
+import { labelFor } from "./art/Backgrounds";
 import { buildChatItems, itemsOf, lastSoyulText, stormItems } from "./lib/chat.js";
 import { fetchReaction } from "./lib/ai.js";
 import { loadRecords, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
@@ -48,7 +48,7 @@ import "./styles/stage-layout.css";
 const lastIndex = (list) => list.length - 1;
 
 // "🎬 영화관" → "영화관"
-const placeName = (bg) => (BACKGROUNDS[bg]?.label ?? "").replace(/^\S+\s+/, "");
+const placeName = (bg, time) => labelFor(bg, time).replace(/^\S+\s+/, "");
 
 const PHONE_TIP_KEY = "menhera.phoneTipSeen"; // 폰 버튼 안내를 본 적 있는지
 
@@ -58,7 +58,7 @@ function describeSituation(event, clock) {
   const how =
     mode === "chat" ? "카톡으로 대화 중"
     : mode === "call" ? "전화 통화 중"
-    : `${placeName(event.bg)}에서 함께 있는 중`;
+    : `${placeName(event.bg, clock.time)}에서 함께 있는 중`;
   return `${clock.date} ${formatTime(clock.time)}, ${how}`;
 }
 
@@ -67,7 +67,7 @@ function nextPlaceOf(event, next) {
   if (!next || (event.mode ?? "scene") !== "scene" || (next.mode ?? "scene") !== "scene") return undefined;
   if (next.bg === event.bg) return undefined;
   if (parseClock(next).date !== parseClock(event).date) return undefined;
-  return placeName(next.bg) || undefined;
+  return placeName(next.bg, parseClock(next).time) || undefined;
 }
 
 function App() {
@@ -272,6 +272,8 @@ function App() {
       history: newHistory.slice(-4).map((h) => h.text),
       situation: describeSituation(current, clock),
       nextPlace: nextPlaceOf(current, story[nextId]),
+      // 다음 사건에서 장소를 고르게 되면 그 후보를 알려 준다 (없는 장소를 지어내지 않도록)
+      nextOptions: story[nextId]?.places,
     });
 
     if (isChat) replyInChat({ choice, nextId, ticket, askAI });
@@ -498,6 +500,7 @@ function App() {
 
       <Scene
         bg={current.bg}
+        time={clock.time}
         expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
         outfit={current.outfit ?? "jirai"}
         phone={current.phone}

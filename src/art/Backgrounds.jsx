@@ -229,19 +229,30 @@ function Chat() {
   );
 }
 
-function Room() {
+function Room({ day }) {
   return (
     <g>
-      <Sky id="g-room" stops={[[0, "#1d0a2c"], [1, "#4a1250"]]} />
+      <Sky id="g-room" stops={day ? [[0, "#e7c3e6"], [1, "#c98ac4"]] : [[0, "#1d0a2c"], [1, "#4a1250"]]} />
       <rect width={W} height={H} fill="url(#g-room)" />
-      <Stars seed={21} n={26} y1={380} />
-      {/* 창문 + 달 */}
-      <Frame x={690} y={60} w={150} h={200} fill="#0e0a2c">
-        <circle cx="780" cy="120" r="34" fill="#fff6d0" />
-        <circle cx="792" cy="110" r="30" fill="#0e0a2c" />
-        <Stars seed={2} n={6} y1={0} />
-        <path d="M 690 160 L 840 160 M 765 60 L 765 260" stroke="#0e0613" strokeWidth="5" />
-      </Frame>
+      {!day && <Stars seed={21} n={26} y1={380} />}
+      {/* 창문 + 달 (낮에는 하늘과 해) */}
+      {day ? (
+        <Frame x={690} y={60} w={150} h={200} fill="#a9dcff">
+          <circle cx="785" cy="115" r="40" fill="#fff4cc" opacity="0.5" />
+          <circle cx="785" cy="115" r="24" fill="#fff8e0" />
+          <ellipse cx="730" cy="210" rx="34" ry="12" fill="#fff" opacity="0.8" />
+          <path d="M 690 160 L 840 160 M 765 60 L 765 260" stroke="#8e5a8e" strokeWidth="5" />
+          <rect x="690" y="60" width="150" height="200" fill="#fff" opacity="0.15" />
+        </Frame>
+      ) : (
+        <Frame x={690} y={60} w={150} h={200} fill="#0e0a2c">
+          <circle cx="780" cy="120" r="34" fill="#fff6d0" />
+          <circle cx="792" cy="110" r="30" fill="#0e0a2c" />
+          <Stars seed={2} n={6} y1={0} />
+          <path d="M 690 160 L 840 160 M 765 60 L 765 260" stroke="#0e0613" strokeWidth="5" />
+        </Frame>
+      )}
+      {day && <path d="M 690 260 L 560 520 L 900 520 L 840 260 Z" fill="#fff8e0" opacity="0.18" />}
       {/* 포스터 */}
       <Frame x={90} y={80} w={110} h={150} fill="#ff4fa3">
         <path d={heart(145, 140, 30)} fill="#fff" />
@@ -295,6 +306,54 @@ function Night() {
       <rect x="0" y="430" width={W} height="90" fill="#0c0514" />
       <Splat x={120} y={470} s={1.3} opacity={0.35} />
       <Bokeh seed={19} n={10} y0={340} y1={500} opacity={0.28} />
+    </g>
+  );
+}
+
+// 낮의 거리: 회사 앞(빌딩) / 약속 장소(지하철역 앞)
+function StreetDay({ station }) {
+  return (
+    <g>
+      <Sky id="g-street-day" stops={[[0, "#8fcaff"], [0.6, "#cfe4ff"], [1, "#ffd9ec"]]} />
+      <rect width={W} height={H} fill="url(#g-street-day)" />
+      <circle cx="140" cy="90" r="70" fill="#fff8d8" opacity="0.4" />
+      <circle cx="140" cy="90" r="38" fill="#fffbe8" />
+      {[[300, 80, 60], [620, 60, 80], [820, 110, 50]].map(([x, y, w]) => (
+        <ellipse key={x} cx={x} cy={y} rx={w} ry={w * 0.32} fill="#fff" opacity="0.85" />
+      ))}
+      <Skyline seed={17} base={400} color="#b9a6cf" lit="#e8f4ff" chance={0.6} minH={140} maxH={330} />
+      {station ? (
+        <g>
+          {/* 지하철역 입구 */}
+          <rect x="300" y="280" width="300" height="120" rx="6" fill="#6b5a86" />
+          <rect x="320" y="300" width="260" height="100" fill="#2e2440" />
+          {Array.from({ length: 6 }, (_, i) => (
+            <rect key={i} x="330" y={310 + i * 15} width="240" height="6" fill="#4a3d63" />
+          ))}
+          <rect x="370" y="236" width="160" height="40" rx="8" fill="#2f8f5b" />
+          <text x="450" y="263" fontSize="20" fill="#fff" textAnchor="middle" fontWeight="800">🚇 지하철역</text>
+        </g>
+      ) : (
+        <g>
+          <rect x="560" y="196" width="160" height="36" rx="6" fill="#ffffff" opacity="0.85" />
+          <text x="640" y="220" fontSize="16" fill="#6b5a86" textAnchor="middle" fontWeight="800">OFFICE ♡ TOWER</text>
+        </g>
+      )}
+      {/* 보도 + 횡단보도 */}
+      <rect x="0" y="400" width={W} height="120" fill="#d9cde0" />
+      <rect x="0" y="400" width={W} height="8" fill="#b7a6c4" />
+      {Array.from({ length: 9 }, (_, i) => (
+        <rect key={i} x={20 + i * 104} y="450" width="62" height="14" rx="3" fill="#fff" opacity="0.8" />
+      ))}
+      {/* 가로수 (12월이라 잎이 다 진 나무) */}
+      {[90, 800].map((x) => (
+        <g key={x} stroke="#7a5a6a" strokeLinecap="round" fill="none">
+          <path d={`M ${x} 410 L ${x} 300`} strokeWidth="9" />
+          <path d={`M ${x} 350 L ${x - 34} 300 M ${x} 335 L ${x + 30} 290 M ${x} 310 L ${x - 18} 266 M ${x} 305 L ${x + 14} 262`} strokeWidth="5" />
+          <path d={`M ${x - 34} 300 L ${x - 50} 288 M ${x - 34} 300 L ${x - 38} 278 M ${x + 30} 290 L ${x + 46} 280 M ${x + 30} 290 L ${x + 30} 270`} strokeWidth="3" />
+        </g>
+      ))}
+      <Bokeh seed={23} n={10} y0={100} y1={460} opacity={0.18} colors={["#fff", "#ffd1e8"]} />
     </g>
   );
 }
@@ -433,13 +492,24 @@ function Wheel({ cx, cy, r, neon }) {
   );
 }
 
-function Park() {
+function Park({ day }) {
   return (
     <g>
-      <Sky id="g-park" stops={[[0, "#3a1465"], [0.45, "#c2308a"], [1, "#ffb08a"]]} />
+      <Sky id="g-park" stops={day ? [[0, "#7cc4ff"], [0.55, "#c9e3ff"], [1, "#ffd3e6"]] : [[0, "#3a1465"], [0.45, "#c2308a"], [1, "#ffb08a"]]} />
       <rect width={W} height={H} fill="url(#g-park)" />
-      <circle cx="170" cy="330" r="90" fill="#ffe3a0" opacity="0.5" />
-      <Stars seed={6} n={18} y1={150} />
+      {day ? (
+        <g>
+          <circle cx="170" cy="110" r="44" fill="#fffbe8" />
+          <circle cx="170" cy="110" r="80" fill="#fff8d8" opacity="0.35" />
+          <ellipse cx="380" cy="90" rx="70" ry="22" fill="#fff" opacity="0.85" />
+          <ellipse cx="820" cy="70" rx="60" ry="18" fill="#fff" opacity="0.8" />
+        </g>
+      ) : (
+        <g>
+          <circle cx="170" cy="330" r="90" fill="#ffe3a0" opacity="0.5" />
+          <Stars seed={6} n={18} y1={150} />
+        </g>
+      )}
       <Wheel cx={640} cy={230} r={150} />
       {/* 롤러코스터 레일 */}
       <path d="M 0 360 Q 90 180 180 360 T 360 340 T 480 400" stroke="#2a1038" strokeWidth="8" fill="none" />
@@ -668,11 +738,41 @@ const SCENES = {
   darkroom: Room, // 소율의 방 그림을 아주 어둡게 (base-scene.css 의 .bg-darkroom)
 };
 
-export default function Background({ bg }) {
-  const Comp = SCENES[bg] ?? Chat;
+// "14:00" → 낮인지 (12월이라 해가 일찍 진다: 7시~17시 전까지를 낮으로 본다)
+export function isDaytime(time) {
+  const h = Number(String(time ?? "").split(":")[0]);
+  return Number.isFinite(h) && String(time ?? "").includes(":") && h >= 7 && h < 17;
+}
+
+// 같은 장소라도 시각에 맞는 그림을 고른다 (time 이 없으면 원래 그림)
+export function sceneFor(bg, time) {
+  if (!isDaytime(time)) return { Comp: SCENES[bg] ?? Chat, props: {} };
+  switch (bg) {
+    case "street": return { Comp: StreetDay, props: {} };
+    case "plaza": return { Comp: StreetDay, props: { station: true } };
+    case "room": return { Comp: Room, props: { day: true } };
+    case "park":
+    case "festival": return { Comp: Park, props: { day: true } };
+    case "home":
+    case "night": return { Comp: Morning, props: {} };
+    default: return { Comp: SCENES[bg] ?? Chat, props: {} };
+  }
+}
+
+// 장소 이름도 시각에 맞춘다 (밤 11시를 '새벽'이라고 하지 않도록)
+export function labelFor(bg, time) {
+  const info = BACKGROUNDS[bg] ?? BACKGROUNDS.chat;
+  const h = Number(String(time ?? "").split(":")[0]);
+  if (bg === "night" && Number.isFinite(h) && h >= 18) return "🌙 밤";
+  if (bg === "festival" && isDaytime(time)) return BACKGROUNDS.park.label;
+  return info.label;
+}
+
+export default function Background({ bg, time }) {
+  const { Comp, props } = sceneFor(bg, time);
   return (
     <svg className="bg-art" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <Comp />
+      <Comp {...props} />
     </svg>
   );
 }
