@@ -3,7 +3,7 @@ import { heart, sparkle, rng } from "./shapes";
 // 장면 배경 (SVG, 900 x 520). 참고 이미지의 핑크·블랙 네온 분위기로 직접 그렸다.
 // public/backgrounds/<이름>.png 를 넣으면 Scene 에서 이 그림 대신 그 이미지를 쓴다.
 
-export const BACKGROUNDS = {
+const BACKGROUNDS = {
   chat:       { label: "📱 카카오톡" },
   room:       { label: "🏠 소율의 방" },
   night:      { label: "🌙 새벽" },
@@ -739,13 +739,13 @@ const SCENES = {
 };
 
 // "14:00" → 낮인지 (12월이라 해가 일찍 진다: 7시~17시 전까지를 낮으로 본다)
-export function isDaytime(time) {
+function isDaytime(time) {
   const h = Number(String(time ?? "").split(":")[0]);
   return Number.isFinite(h) && String(time ?? "").includes(":") && h >= 7 && h < 17;
 }
 
 // 같은 장소라도 시각에 맞는 그림을 고른다 (time 이 없으면 원래 그림)
-export function sceneFor(bg, time) {
+function sceneFor(bg, time) {
   if (!isDaytime(time)) return { Comp: SCENES[bg] ?? Chat, props: {} };
   switch (bg) {
     case "street": return { Comp: StreetDay, props: {} };

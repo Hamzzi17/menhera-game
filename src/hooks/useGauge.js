@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { shownChanged } from "../lib/engine.js";
 import { TIMING } from "../config.js";
 
-// 선택 직후 선택지 아래에 잠깐 나타나는 수치 게이지의 상태
+// 선택 직후 화면 오른쪽 가운데에 잠깐 나타나는 수치 게이지의 상태
 export function useGauge() {
   const [gauge, setGauge] = useState(null);
   const timer = useRef(null);

@@ -62,9 +62,11 @@ export function expressionAt(lines, i) {
   return "normal";
 }
 
-// 선택 직후 소율의 표정 (AI 반응 대사용)
+// 선택 직후 소율의 표정 (AI 대사를 기다리는 동안, 또는 AI가 표정을 안 정해 줬을 때)
+// 다정한 선택(호감 +3 이상: 데이트 제안, 안아 주기, 사과 등)에는 기뻐한다.
+// 호감 +1~2 는 선을 긋거나 해명하는 선택이라 평소 표정.
 export function reactionExpression(choice, stats) {
-  if (choice.affection >= 10) return "happy";
+  if (choice.affection >= 3) return "happy";
   if (choice.affection <= -15) return stats.anxiety >= 60 ? "cry" : "angry";
   // 다정한 선택(호감도가 오르는 선택)에는 불안도가 높아도 우는 표정을 짓지 않는다
   if (choice.affection > 0) return "normal";
@@ -72,7 +74,20 @@ export function reactionExpression(choice, stats) {
   return "normal";
 }
 
+// 소율이의 전화를 거절했을 때 (nth: 이 전화에서 몇 번째 거절인지, 1부터)
+// 집착·불안은 피보나치 수열로 오른다: +2, +3, +5, +8, +13 …
+// 다른 장면에서 새로 걸려 온 전화는 다시 첫 거절(+2)부터 센다.
+export function declineCallStats(stats, nth) {
+  let rise = 2;
+  for (let prev = 1, i = 1; i < nth; i += 1) [prev, rise] = [rise, prev + rise];
+  return {
+    affection: clamp(stats.affection - (nth === 1 ? 5 : 2)),
+    obsession: clamp(stats.obsession + rise),
+    anxiety: clamp(stats.anxiety + rise),
+  };
+}
+
 // 화면에 보여 주는 수치는 집착과 불안 두 가지.
 // (호감도는 숨겨진 내부 수치로만 쓰이고, 엔딩 판정에 반영된다)
-export const SHOWN_STATS = ["obsession", "anxiety"];
+const SHOWN_STATS = ["obsession", "anxiety"];
 export const shownChanged = (before, after) => SHOWN_STATS.some((k) => before[k] !== after[k]);

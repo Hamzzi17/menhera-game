@@ -5,7 +5,7 @@ import { endingById, getEnding } from "./data/endings.js";
 import { CONTACTS } from "./data/contacts.js";
 
 import {
-  INITIAL_STATS, applyChoice, applyFlag, clamp, expressionAt, getLines,
+  INITIAL_STATS, applyChoice, applyFlag, declineCallStats, expressionAt, getLines,
   lineText, reactionExpression, resolveNext,
 } from "./lib/engine.js";
 import { formatTime, parseClock, stamp } from "./lib/clock.js";
@@ -92,6 +92,7 @@ function App() {
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [foldedLine, setFoldedLine] = useState(null); // 선택지를 고르는 동안 접어 둔 대사창 (대사 key)
   const [phoneTip, setPhoneTip] = useState(() => {
     try { return !localStorage.getItem(PHONE_TIP_KEY); } catch { return true; }
   });
@@ -152,6 +153,7 @@ function App() {
 
   const locked = menuOpen || phone.isOpen;
 
+  // 대사 한 줄이 끝났을 때: 남은 줄이 있으면 다음 줄, 없으면 선택지
   const advanceLine = () => {
     // 전화가 울리는 동안에는 받거나 거절해야 이어진다
     if (ringing && lineNo >= ringCount - 1) return;
@@ -361,13 +363,6 @@ function App() {
 
   // ---------- 대사 진행 ----------
 
-  // 대사 한 줄이 끝났을 때: 남은 줄이 있으면 다음 줄, 없으면 선택지
-  function handleLineComplete() {
-    // 전화가 울리는 동안에는 '수락'을 눌러야 이어진다
-    if (ringing && lineNo >= ringCount - 1) return;
-    advanceLine();
-  }
-
   // 채팅/통화에서 화면을 눌러 바로 다음으로
   function advanceNow() {
     if (reaction || sending || locked || stormOn) return;
@@ -385,20 +380,15 @@ function App() {
     setDialogueFinished(false);
   }
 
-  // 거절하면 잠금 화면으로 돌아갔다가 다시 전화가 온다. 처음엔 크게, 이후엔 조금씩 깎인다.
+  // 거절하면 잠금 화면으로 돌아갔다가 다시 전화가 온다. 거절할수록 집착·불안이 더 오른다 (engine.js)
+  // 몇 번째 거절인지는 useCall 이 세고, 다른 사건으로 넘어가면(goTo → call.reset) 다시 1부터 센다.
   function declineCall() {
     const nth = call.decline();
     if (!nth) return;
 
-    const first = nth === 1;
-
     phone.addCall("missed");
 
-    const next = {
-      ...stats,
-      affection: clamp(stats.affection - (first ? 5 : 2)),
-      anxiety: clamp(stats.anxiety + (first ? 8 : 4)),
-    };
+    const next = declineCallStats(stats, nth);
 
     showGauge(stats, next);
     setStats(next);
@@ -467,6 +457,7 @@ function App() {
   const showChoices = !reaction && dialogueFinished && current.choices && !sending && !ringing;
 
   // 대사창에 보여 줄 줄: 일반 장면 / 폰 장면의 나레이션 / 전화가 울리는 동안
+  const lineKey = `${playId}-${currentId}-${shownNo}`;
   const showLineBox = !reaction && line && (!withPhone || curIsNarr || ringing);
 
   let hint = null;
@@ -502,8 +493,6 @@ function App() {
         bg={current.bg}
         time={clock.time}
         expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
-        outfit={current.outfit ?? "jirai"}
-        phone={current.phone}
         incident={current.incident}
         fx={reaction ? null : line?.fx}
         eventKey={`${playId}-${currentId}`}
@@ -554,8 +543,12 @@ function App() {
         reaction={reaction}
         reactionKey={`reaction-${playId}-${history.length}`}
         onReactionDone={finishReaction}
-        line={showLineBox ? { speaker: line.s, text: lineText(line, stats), key: `${playId}-${currentId}-${shownNo}` } : null}
-        onLineComplete={handleLineComplete}
+        line={showLineBox ? { speaker: line.s, text: lineText(line, stats), key: lineKey } : null}
+        // 선택지를 고르는 중이면 대사창을 눌러 접을 수 있다 (선택지를 가리지 않도록)
+        foldable={Boolean(showChoices)}
+        folded={Boolean(showChoices) && foldedLine === lineKey}
+        onLineComplete={showChoices ? () => setFoldedLine(lineKey) : advanceLine}
+        onUnfold={() => setFoldedLine(null)}
         hint={hint}
         onContinue={advanceNow}
       />
@@ -585,7 +578,7 @@ function App() {
       )}
 
       {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
-      {storm.cover && <BubbleStorm texts={curLine?.storm} />}
+      {storm.cover && <BubbleStorm texts={curLine?.cover ?? curLine?.storm} />}
 
       {menuOpen && (
         <StatMenu stats={stats} onClose={() => setMenuOpen(false)} onTitle={goTitle} />

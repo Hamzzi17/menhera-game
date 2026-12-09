@@ -11,7 +11,7 @@ function EndingScreen({ ending, stats, isNew, onRestart, onGallery, onTitle }) {
 
   return (
     <div className="game ending-screen">
-      <Scene bg={look.bg} expression={look.face} outfit={look.outfit}>
+      <Scene bg={look.bg} expression={look.face}>
         {hasArt && (
           <img
             className="ending-art"

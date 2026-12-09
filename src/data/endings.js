@@ -102,19 +102,19 @@ export function getEnding(stats, flags = []) {
 export const endingById = (id) => ENDINGS.find((e) => e.id === id);
 
 
-// 엔딩 화면에 쓰는 배경 / 소율의 표정 / 옷
+// 엔딩 화면에 쓰는 배경 / 소율의 표정
 // public/endings/<id>.png 일러스트가 있으면 엔딩 화면과 도감에서 이 연출 대신 그 그림을 쓴다.
 export const ENDING_LOOK = {
-  kidnap:      { bg: "darkroom",   face: "lovesick", outfit: "jirai", blackout: true },
-  true:        { bg: "festival",   face: "happy",   outfit: "date" },
-  promise:     { bg: "photo",      face: "cute",    outfit: "date" },
-  captive:     { bg: "room",       face: "yandere", outfit: "pajama" },
-  obsession:   { bg: "night",      face: "yandere", outfit: "jirai" },
-  blocked:     { bg: "chat",       face: "cry",     outfit: "pajama" },
-  codependent: { bg: "rain",       face: "sad",     outfit: "street" },
-  counsel:     { bg: "home",       face: "shy",     outfit: "jirai" },
-  happy:       { bg: "park",       face: "happy",   outfit: "date" },
-  friends:     { bg: "cafe",       face: "normal",  outfit: "date" },
-  cold:        { bg: "rain",       face: "sad",     outfit: "jirai" },
-  normal:      { bg: "night",      face: "normal",  outfit: "jirai" },
+  kidnap:      { bg: "darkroom",   face: "lovesick", blackout: true },
+  true:        { bg: "festival",   face: "happy" },
+  promise:     { bg: "photo",      face: "cute" },
+  captive:     { bg: "room",       face: "yandere" },
+  obsession:   { bg: "night",      face: "yandere" },
+  blocked:     { bg: "chat",       face: "cry" },
+  codependent: { bg: "rain",       face: "sad" },
+  counsel:     { bg: "home",       face: "shy" },
+  happy:       { bg: "park",       face: "happy" },
+  friends:     { bg: "cafe",       face: "normal" },
+  cold:        { bg: "rain",       face: "sad" },
+  normal:      { bg: "night",      face: "normal" },
 };

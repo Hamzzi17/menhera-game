@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   INITIAL_STATS, clamp, applyChoice, applyFlag, matches, resolveNext,
-  lineText, getLines, expressionAt, reactionExpression, shownChanged, strikes,
+  lineText, getLines, expressionAt, reactionExpression, shownChanged, strikes, declineCallStats,
 } from "../src/lib/engine.js";
 
 test("clamp: 0~100 범위로 자른다", () => {
@@ -65,7 +65,11 @@ test("reactionExpression", () => {
   assert.equal(reactionExpression({ affection: -15 }, { anxiety: 60 }), "cry");
   assert.equal(reactionExpression({ affection: -15 }, { anxiety: 10 }), "angry");
   assert.equal(reactionExpression({ affection: 0 }, { anxiety: 10 }), "normal");
-  assert.equal(reactionExpression({ affection: 5 }, { anxiety: 70 }), "normal");
+  // 다정한 선택(호감 +3 이상)은 불안이 높아도 기뻐한다
+  assert.equal(reactionExpression({ affection: 5 }, { anxiety: 70 }), "happy");
+  assert.equal(reactionExpression({ affection: 3 }, { anxiety: 0 }), "happy");
+  // 선 긋기·해명(호감 +1~2)은 평소 표정
+  assert.equal(reactionExpression({ affection: 2 }, { anxiety: 70 }), "normal");
   assert.equal(reactionExpression({ affection: 0 }, { anxiety: 70 }), "sad");
 });
 
@@ -82,4 +86,13 @@ test("서운한 선택(strike)은 할 때마다 strike1, strike2… 로 쌓인�
   flags = applyFlag(flags, { strike: true, flag: "sick" });
   assert.deepEqual(flags, ["strike1", "sick", "strike2"]);
   assert.equal(strikes(flags), 2);
+});
+
+test("전화 거절: 집착·불안이 피보나치 수열(+2, +3, +5, +8, +13)로 오른다", () => {
+  const base = { affection: 50, obsession: 30, anxiety: 20 };
+  assert.deepEqual(declineCallStats(base, 1), { affection: 45, obsession: 32, anxiety: 22 });
+  assert.deepEqual(declineCallStats(base, 2), { affection: 48, obsession: 33, anxiety: 23 });
+  const rises = [1, 2, 3, 4, 5].map((n) => declineCallStats(base, n).obsession - base.obsession);
+  assert.deepEqual(rises, [2, 3, 5, 8, 13]);
+  assert.equal(declineCallStats({ affection: 0, obsession: 99, anxiety: 99 }, 3).obsession, 100);
 });

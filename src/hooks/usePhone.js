@@ -7,14 +7,18 @@ export function usePhone({ notify, active, lineIndex, clock, eventKey }) {
   const [threads, setThreads] = useState(initialThreads);
   const [unread, setUnread] = useState({});
   const [calls, setCalls] = useState([]);
-  const [banner, setBanner] = useState(null);
+  const [rawBanner, setBanner] = useState(null);
+  // 다음 대사로 넘기면 알림은 바로 사라진다 (대사를 가리지 않도록)
+  const banner = rawBanner && notify && lineIndex === notify.at ? rawBanner : null;
   const [isOpen, setIsOpen] = useState(false);
   const [startApp, setStartApp] = useState("home");
 
   // 일반 장면에서 도착하는 알림 (예: 영화관에서 울린 문자)
+  // 특정 대사에 도착했을 때 한 번 일어나는 일이라 effect 에서 상태를 바꾼다
   useEffect(() => {
     if (!notify || active || lineIndex !== notify.at) return;
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setThreads((prev) => ({
       ...prev,
       [notify.who]: [
@@ -25,11 +29,6 @@ export function usePhone({ notify, active, lineIndex, clock, eventKey }) {
     setUnread((prev) => ({ ...prev, [notify.who]: (prev[notify.who] ?? 0) + 1 }));
     setBanner({ who: notify.who, text: notify.text });
   }, [notify, active, lineIndex, clock.time, clock.date, eventKey]);
-
-  // 다음 대사로 넘기면 알림은 바로 사라진다 (대사를 가리지 않도록)
-  useEffect(() => {
-    if (banner && (!notify || lineIndex !== notify.at)) setBanner(null);
-  }, [banner, notify, lineIndex]);
 
   // 알림은 일정 시간 뒤에 사라진다
   useEffect(() => {

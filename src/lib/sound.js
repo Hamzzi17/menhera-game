@@ -143,7 +143,7 @@ function stopBgm() {
 
 // ---------- 효과음: 뾱 ----------
 
-export function playPop(pitch = 1) {
+function playPop(pitch = 1) {
   if (!enabled || !ctx || ctx.state !== "running") return;
   const t = ctx.currentTime;
   const base = (520 + Math.random() * 80) * pitch;

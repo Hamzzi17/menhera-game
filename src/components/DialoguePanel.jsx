@@ -9,6 +9,9 @@ function DialoguePanel({
   onReactionDone,
   line,            // 대사창에 보여 줄 줄 { speaker, text, key } 또는 null
   onLineComplete,
+  foldable,        // 선택지를 고르는 중: 대사창을 눌러 접을 수 있다
+  folded,          // 접혀 있으면 작은 "대사 다시 보기" 버튼만 보인다
+  onUnfold,
   hint,            // 'continue' | 'sending' | 'ring' | null
   onContinue,
 }) {
@@ -25,11 +28,21 @@ function DialoguePanel({
       )}
 
       {sceneReaction && !sceneReaction.loading && (
-        <Dialogue speaker="한소율" text={sceneReaction.text} onComplete={onReactionDone} key={reactionKey} />
+        <Dialogue speaker="한소율" text={sceneReaction.text} onComplete={onReactionDone} key={`${reactionKey}|${sceneReaction.text}`} />
       )}
 
-      {line && (
-        <Dialogue speaker={line.speaker} text={line.text} onComplete={onLineComplete} key={line.key} />
+      {line && folded && (
+        <button className="dialogue-unfold" onClick={onUnfold}>💬 대사 다시 보기</button>
+      )}
+
+      {line && !folded && (
+        <Dialogue
+          speaker={line.speaker}
+          text={line.text}
+          onComplete={onLineComplete}
+          doneMark={foldable ? "눌러서 접기 ▾" : undefined}
+          key={`${line.key}|${line.text}`}
+        />
       )}
 
       {hint === "continue" && (

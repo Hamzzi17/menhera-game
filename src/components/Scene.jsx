@@ -35,7 +35,7 @@ function Particles({ seed }) {
 }
 
 // fx: 지금 대사의 화면 효과 (faint: 눈앞이 핑 돌며 흐려짐, zoom: 소율이 얼굴로 서서히 다가감)
-function Scene({ bg = "chat", time, expression, outfit, phone, incident, fx, eventKey, dim, children }) {
+function Scene({ bg = "chat", time, expression, incident, fx, eventKey, dim, children }) {
   const pair = BRIGHT.includes(bg) ? DECOR_TEXT[2] : DECOR_TEXT[bg.length % 2];
 
   return (
@@ -57,7 +57,7 @@ function Scene({ bg = "chat", time, expression, outfit, phone, incident, fx, eve
 
       <Particles seed={bg.length * 7 + 3} />
 
-      <Character expression={expression} outfit={outfit} phone={phone} />
+      <Character expression={expression} />
 
       {children}
 

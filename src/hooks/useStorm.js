@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TIMING } from "../config.js";
 
 const IDLE = { key: "", count: 0, cover: false };
@@ -9,16 +9,14 @@ export function useStorm({ on, stormKey, total, onCover, onFinish }) {
   const [storm, setStorm] = useState(IDLE);
 
   // 타이머 안에서 항상 최신 콜백을 쓰기 위해 ref 에 담아 둔다
-  const callbacks = useRef({});
-  callbacks.current = { onCover, onFinish };
+  const callbacks = useRef({ onCover, onFinish });
+  useLayoutEffect(() => { callbacks.current = { onCover, onFinish }; });
 
   useEffect(() => {
     if (!on) return undefined;
 
     const timers = [];
     let n = 0;
-
-    setStorm({ key: stormKey, count: 0, cover: false });
 
     const interval = setInterval(() => {
       n += 1;

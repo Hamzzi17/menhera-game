@@ -3,7 +3,7 @@
 
 const BLOCKED = ["자살", "자해", "죽을", "죽여", "죽어", "죽이", "칼", "흉기", "때릴", "때려", "패줄", "섹스", "야한", "성관계"];
 
-export const MAX_LINE_LENGTH = 120;
+const MAX_LINE_LENGTH = 120;
 
 // 통과하면 정리된 대사를, 걸리면 null 을 돌려준다.
 export function filterLine(raw) {

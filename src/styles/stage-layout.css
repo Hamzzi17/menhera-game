@@ -119,6 +119,22 @@
   bottom: calc(100% + 8px);
 }
 
+/* 선택지를 고르는 동안 접어 둔 대사창: 오른쪽 아래의 작은 버튼 */
+.dialogue-unfold {
+  display: block;
+  margin-left: auto;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 150, 205, 0.9);
+  background: rgba(14, 4, 24, 0.72);
+  backdrop-filter: blur(6px);
+  color: #ffc6e4;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.stage .next.label { font-size: 14px; }
+
 /* ---------- 선택지: 반투명, 중앙에서 조금 아래 ---------- */
 
 .choice-layer {

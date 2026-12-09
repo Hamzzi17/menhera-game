@@ -26,7 +26,7 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
       <div className="title-art">
         <Background bg="chat" />
         <div className="title-char">
-          <Character expression="cute" outfit="jirai" phone />
+          <Character expression="cute" />
         </div>
         <span className="decor-text left">愛してる</span>
         <span className="decor-text right">私を見て</span>

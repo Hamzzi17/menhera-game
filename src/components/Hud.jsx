@@ -68,7 +68,7 @@ export function StatMenu({ stats, onClose, onTitle }) {
           <div className="menu-confirm">
             <p>
               게임을 중단하고 타이틀로 돌아갈까요?
-              <small>지금 진행 중인 이야기는 저장되지 않아요. 엔딩 도감에 모은 엔딩은 그대로 남아요.</small>
+              <small>지금 진행 중인 이야기는 저장되지 않아요.<br />엔딩 도감에 모은 엔딩은 그대로 남아요.</small>
             </p>
             <div className="menu-actions">
               <button className="restart" onClick={() => setConfirming(false)}>계속 플레이</button>

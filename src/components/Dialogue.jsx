@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { TIMING } from "../config.js";
 
-function Dialogue({ speaker, text, onComplete }) {
+// doneMark: 대사를 다 찍은 뒤 오른쪽 아래에 보여 줄 표시 (기본 ▼)
+function Dialogue({ speaker, text, onComplete, doneMark = "▼" }) {
 
   const narration = speaker === "나레이션";
 
@@ -10,10 +11,8 @@ function Dialogue({ speaker, text, onComplete }) {
 
   const timerRef = useRef(null);
 
+  // 대사가 바뀌면 DialoguePanel 이 key 를 바꿔 새로 마운트하므로, 여기서는 처음부터 찍기만 하면 된다
   useEffect(() => {
-
-    setDisplayText("");
-    setFinished(false);
 
     let index = 0;
 
@@ -73,8 +72,8 @@ function Dialogue({ speaker, text, onComplete }) {
       </div>
 
       {finished && (
-        <div className="next">
-          ▼
+        <div className={`next ${doneMark === "▼" ? "" : "label"}`}>
+          {doneMark}
         </div>
       )}
 
