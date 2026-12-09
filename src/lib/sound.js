@@ -6,7 +6,7 @@
 const KEY = "menhera.sound"; // "off" 이면 음소거
 
 const BGM_VOLUME = 0.11;
-const SFX_VOLUME = 0.32;
+const SFX_VOLUME = 0.16;
 const BEAT = 60 / 70; // 70 BPM, 한 박자 길이(초)
 const BAR = BEAT * 4;
 
