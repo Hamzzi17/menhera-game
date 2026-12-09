@@ -25,6 +25,7 @@ export function formatTime(hhmm) {
 //  - 같은 사람이 이어서 보낸 말은 같은 시각, 말하는 사람이 바뀌면 1분 뒤
 //  - 이미 오늘 대화가 있으면 그 시각부터 이어 간다
 //  - item.time 이 직접 지정돼 있으면 그 시각을 쓴다
+//  - 직접 지정한 시각이 사건 시각보다 앞서 있어도, 그 뒤에 새로 보내는 말은 사건 시각보다 앞서지 않는다
 export function stamp(items, prevItems, clock) {
   const today = prevItems.filter((m) => m.date === clock.date);
   const last = today[today.length - 1];
@@ -39,6 +40,7 @@ export function stamp(items, prevItems, clock) {
       t = item.time;
     } else if (lastWho && lastWho !== item.who) {
       t = addMinutes(t, 1);
+      if (clock.time > t) t = clock.time;
     }
     lastWho = item.who;
     return { ...item, time: t, date: clock.date };

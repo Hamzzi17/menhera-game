@@ -20,10 +20,16 @@ const CHORDS = [
 // 오르골 멜로디에 쓰는 음 (C 장조 펜타토닉)
 const BELL = [72, 74, 76, 79, 81, 84];
 
+// 납치·감금 장면의 음산한 음악: 반음 차이로 부딪히는 낮은 드론 + 심장 소리 + 어긋난 오르골
+const DARK = { volume: BGM_VOLUME * 0.9, lowpass: 1300 };
+const DARK_DRONE = [38, 39];               // D2 · E♭2 — 반음 차이라 불안하게 울린다
+const DARK_BELL = [74, 75, 77, 80, 81, 86]; // D · E♭ · F · A♭ · A · D — 단조에 증4도를 섞은 음
+
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 let ctx = null;
 let master, bgmBus, sfxBus;
+let calmBus, darkBus; // 잔잔한 음악 / 음산한 음악. 분위기가 바뀌면 한쪽을 줄이고 다른 쪽을 키운다
 let enabled = readEnabled();
 let dark = false;
 let timer = null;
@@ -49,12 +55,18 @@ function ensureContext() {
   // 배경음악은 고음을 깎아서 멀리서 들리는 듯 부드럽게
   const lowpass = ctx.createBiquadFilter();
   lowpass.type = "lowpass";
-  lowpass.frequency.value = dark ? 600 : 2200;
+  lowpass.frequency.value = dark ? DARK.lowpass : 2200;
   lowpass.connect(master);
   bgmBus = ctx.createGain();
-  bgmBus.gain.value = dark ? BGM_VOLUME * 0.15 : BGM_VOLUME;
+  bgmBus.gain.value = dark ? DARK.volume : BGM_VOLUME;
   bgmBus.connect(lowpass);
   bgmBus.filter = lowpass;
+  calmBus = ctx.createGain();
+  calmBus.gain.value = dark ? 0 : 1;
+  calmBus.connect(bgmBus);
+  darkBus = ctx.createGain();
+  darkBus.gain.value = dark ? 1 : 0;
+  darkBus.connect(bgmBus);
 
   sfxBus = ctx.createGain();
   sfxBus.gain.value = SFX_VOLUME;
@@ -64,7 +76,10 @@ function ensureContext() {
 
 // ---------- 배경음악 ----------
 
-function tone(freq, start, dur, { type = "sine", peak = 0.2, attack = 0.02, bus = bgmBus, detune = 0 } = {}) {
+// 지금 분위기의 음악이 나갈 곳
+const moodBus = () => (dark ? darkBus : calmBus);
+
+function tone(freq, start, dur, { type = "sine", peak = 0.2, attack = 0.02, bus = moodBus(), detune = 0 } = {}) {
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   osc.type = type;
@@ -90,13 +105,71 @@ function pad(freq, start, dur) {
     env.gain.linearRampToValueAtTime(0.06, start + 1.4);
     env.gain.setValueAtTime(0.06, start + dur - 1.2);
     env.gain.linearRampToValueAtTime(0, start + dur + 0.6);
-    osc.connect(env).connect(bgmBus);
+    osc.connect(env).connect(moodBus());
     osc.start(start);
     osc.stop(start + dur + 0.7);
   }
 }
 
+// 낮게 깔리는 드론: 천천히 커졌다가 사라진다
+function drone(freq, start, dur) {
+  for (const detune of [-9, 9]) {
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.value = freq;
+    osc.detune.value = detune;
+    env.gain.setValueAtTime(0, start);
+    env.gain.linearRampToValueAtTime(0.05, start + 2.2);
+    env.gain.setValueAtTime(0.05, start + dur - 1.5);
+    env.gain.linearRampToValueAtTime(0, start + dur + 0.8);
+    osc.connect(env).connect(moodBus());
+    osc.start(start);
+    osc.stop(start + dur + 0.9);
+  }
+}
+
+// 쿵-쿵 심장 소리: 음이 아래로 떨어지는 짧은 사인파 두 번
+function heartbeat(start) {
+  for (const [offset, peak] of [[0, 0.55], [0.3, 0.38]]) {
+    const t = start + offset;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(70, t);
+    osc.frequency.exponentialRampToValueAtTime(38, t + 0.16);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(peak, t + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc.connect(env).connect(moodBus());
+    osc.start(t);
+    osc.stop(t + 0.25);
+  }
+}
+
+function scheduleDarkBar(start) {
+  if (barIndex % 2 === 0) for (const n of DARK_DRONE) drone(midiHz(n), start, BAR * 2);
+
+  heartbeat(start);
+  heartbeat(start + BEAT * 2);
+
+  // 태엽이 풀린 오르골: 드문드문, 음이 살짝 어긋나고 메아리가 남는다
+  for (let i = 1; i < 4; i += 1) {
+    if (Math.random() > 0.55) continue;
+    const t = start + i * BEAT + Math.random() * 0.08;
+    const f = midiHz(DARK_BELL[Math.floor(Math.random() * DARK_BELL.length)]);
+    tone(f, t, 2.2, { peak: 0.12, attack: 0.005, detune: -25 });
+    tone(f, t + 0.42, 1.6, { peak: 0.04, attack: 0.005, detune: -40 }); // 메아리
+  }
+}
+
 function scheduleBar(start) {
+  if (dark) {
+    scheduleDarkBar(start);
+    barIndex += 1;
+    return;
+  }
+
   // 코드 하나가 두 마디 동안 이어진다
   const chord = CHORDS[Math.floor(barIndex / 2) % CHORDS.length];
 
@@ -193,13 +266,20 @@ export function onSoundChange(fn) {
   return () => listeners.delete(fn);
 }
 
-// 어두운 장면(감금 등)에서는 배경음악을 거의 안 들리게 낮춘다
+// 어두운 장면(납치·감금)에서는 잔잔한 음악 대신 음산한 음악을 튼다
 export function setDarkMood(on) {
   if (dark === on) return;
   dark = on;
   if (!ctx) return;
-  bgmBus.gain.setTargetAtTime(on ? BGM_VOLUME * 0.15 : BGM_VOLUME, ctx.currentTime, 0.8);
-  bgmBus.filter.frequency.setTargetAtTime(on ? 600 : 2200, ctx.currentTime, 0.8);
+  bgmBus.gain.setTargetAtTime(on ? DARK.volume : BGM_VOLUME, ctx.currentTime, 0.8);
+  bgmBus.filter.frequency.setTargetAtTime(on ? DARK.lowpass : 2200, ctx.currentTime, 0.8);
+  // 이전 분위기의 음악(이미 예약해 둔 음 포함)은 서서히 사라지고, 새 분위기로 바로 이어진다
+  calmBus.gain.setTargetAtTime(on ? 0 : 1, ctx.currentTime, 0.5);
+  darkBus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.5);
+  if (timer) {
+    stopBgm();
+    startBgm();
+  }
 }
 
 let installed = false;

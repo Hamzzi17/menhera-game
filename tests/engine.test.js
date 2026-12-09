@@ -88,11 +88,11 @@ test("서운한 선택(strike)은 할 때마다 strike1, strike2… 로 쌓인�
   assert.equal(strikes(flags), 2);
 });
 
-test("전화 거절: 집착·불안이 피보나치 수열(+2, +3, +5, +8, +13)로 오른다", () => {
+test("전화 거절: 집착·불안이 피보나치 수열(+2, +3, +5, +8, +13)로 오르고 +13 에서 멈춘다", () => {
   const base = { affection: 50, obsession: 30, anxiety: 20 };
   assert.deepEqual(declineCallStats(base, 1), { affection: 45, obsession: 32, anxiety: 22 });
   assert.deepEqual(declineCallStats(base, 2), { affection: 48, obsession: 33, anxiety: 23 });
-  const rises = [1, 2, 3, 4, 5].map((n) => declineCallStats(base, n).obsession - base.obsession);
-  assert.deepEqual(rises, [2, 3, 5, 8, 13]);
+  const rises = [1, 2, 3, 4, 5, 6, 7, 20].map((n) => declineCallStats(base, n).obsession - base.obsession);
+  assert.deepEqual(rises, [2, 3, 5, 8, 13, 13, 13, 13]);
   assert.equal(declineCallStats({ affection: 0, obsession: 99, anxiety: 99 }, 3).obsession, 100);
 });

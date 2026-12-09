@@ -1,3 +1,5 @@
+import { addMinutes } from "../lib/clock.js";
+
 // 스토리 데이터
 //
 // 한 사건(event)은 여러 줄의 대사(lines)를 차례로 보여 준 뒤 선택지(choices)를 띄운다.
@@ -29,6 +31,15 @@ const C = (text, next, affection, obsession, anxiety, flag) => ({
 
 const br = (branches, def) => ({ branches, default: def });
 
+// 폭주 메시지에 보낸 시각을 붙인다: timeline("14:45", [분 간격 …], [문구 …]) → [{ t, time }, …]
+const timeline = (from, gaps, texts) => {
+  let time = from;
+  return texts.map((t, i) => {
+    if (i > 0) time = addMinutes(time, gaps[i - 1] ?? 0);
+    return { t, time };
+  });
+};
+
 const ev = (chapter, bg, lines, choices, opts = {}) => ({ chapter, bg, lines, choices, ...opts });
 
 // 소율이를 서운하게 하는 선택(R): 할 때마다 strike 가 하나씩 쌓이고, 쌓인 만큼 납치·감금 엔딩으로 끌려가기 쉬워진다.
@@ -54,9 +65,17 @@ const WHERE_STORM = [
   "무시하지마.", "왜 연락 안 봐?", "오빠 회사 맞아?", "오빠...",
 ];
 // 이어서 "오빠 어디야?"가 점점 길어지며 올라온다
-const WHERE_GROW = [1, 2, 3, 4, 6, 8].map((n) => Array(n).fill("오빠 어디야?").join(" "));
+const WHERE_GROW = [1, 2, 4, 6, 8].map((n) => Array(n).fill("오빠 어디야?").join(" "));
+// 메시지마다 보낸 시각: 처음엔 10분, 5분, 3분, 1분 간격으로 띄엄띄엄 오다가, 같은 분에 연달아 쏟아지고, 1분 뒤 또 쏟아진다
+// (회의가 끝나는 15:10 전에 다 온다)
+const WHERE_GAPS = [10, 5, 3, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0];
+const WHERE_TIMED = timeline("14:45", WHERE_GAPS, [...WHERE_STORM, ...WHERE_GROW]);
+
 // 화면을 뒤덮을 때의 말풍선 문구
 const WHERE_COVER = [...WHERE_STORM, ...Array(8).fill("오빠 어디야?")];
+
+// 밤 폭주: 샤워하는 동안(22:41~23:01) 같은 리듬으로 쌓인다
+const NIGHT_GAPS = [10, 5, 3, 1, 0, 0, 1, 0, 0];
 
 const NIGHT_STORM = [
   "오빠 뭐해?", "오빠 자?", "오빠 나 심심해...", "뭐해...?", "오빠?",
@@ -110,7 +129,7 @@ const story = {
   unread_event: ev("FRI · 금요일 낮", "chat", [
     N("다음날, 나는 급하게 회의에 들어가느라 휴대폰을 가방에 넣어 두었다."),
     // 폰에 메시지가 하나씩 쌓이다가(storm), 마지막엔 cover 문구가 화면 전체를 뒤덮는다 (App.jsx 의 storm 처리)
-    S("yandere", "오빠 어디야?", { fx: "storm", storm: [...WHERE_STORM, ...WHERE_GROW], cover: WHERE_COVER }),
+    S("yandere", "오빠 어디야?", { fx: "storm", storm: WHERE_TIMED, cover: WHERE_COVER }),
     N("회의가 끝나고 꺼낸 휴대폰에는 '안 읽음 99+'가 떠 있었다."),
   ], [
     C("미안, 회의 중이라 폰을 못 봤어. 지금 확인했어!", "unread_call_event", 5, 0, -5),
@@ -413,8 +432,8 @@ const story = {
   late_night_event: ev("MON · 밤", "night", [
     N("샤워를 마치고 나오니 휴대폰 화면에 카톡 알림이 가득 쌓여 있었다.", { if: { anxietyGte: 30 } }),
     // 아픈 날(감기 사건을 겪은 날)에는 걱정과 의심이 섞인다
-    S("sad", "오빠 뭐해?", { fx: "storm", storm: SICK_NIGHT_STORM, if: { anxietyGte: 30, hasFlags: ["sick"] } }),
-    S("sad", "오빠 뭐해?", { fx: "storm", storm: NIGHT_STORM, if: { anxietyGte: 30, lacksFlags: ["sick"] } }),
+    S("sad", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, SICK_NIGHT_STORM), cover: SICK_NIGHT_STORM, if: { anxietyGte: 30, hasFlags: ["sick"] } }),
+    S("sad", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, NIGHT_STORM), cover: NIGHT_STORM, if: { anxietyGte: 30, lacksFlags: ["sick"] } }),
     N("하루가 끝나가는 밤. 휴대폰이 짧게 울렸다.", { if: { anxietyLte: 29 } }),
     S("cute", "오빠... 자?"),
     S("cute", "나는 아직 안 자...", {

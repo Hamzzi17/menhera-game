@@ -75,11 +75,14 @@ export function reactionExpression(choice, stats) {
 }
 
 // 소율이의 전화를 거절했을 때 (nth: 이 전화에서 몇 번째 거절인지, 1부터)
-// 집착·불안은 피보나치 수열로 오른다: +2, +3, +5, +8, +13 …
+// 집착·불안은 피보나치 수열로 오른다: +2, +3, +5, +8, +13, 그 뒤로는 +13 에서 멈춘다.
 // 다른 장면에서 새로 걸려 온 전화는 다시 첫 거절(+2)부터 센다.
+const DECLINE_RISE_MAX = 13;
+
 export function declineCallStats(stats, nth) {
   let rise = 2;
-  for (let prev = 1, i = 1; i < nth; i += 1) [prev, rise] = [rise, prev + rise];
+  for (let prev = 1, i = 1; i < nth && rise < DECLINE_RISE_MAX; i += 1) [prev, rise] = [rise, prev + rise];
+  rise = Math.min(rise, DECLINE_RISE_MAX);
   return {
     affection: clamp(stats.affection - (nth === 1 ? 5 : 2)),
     obsession: clamp(stats.obsession + rise),

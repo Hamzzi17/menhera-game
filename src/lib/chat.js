@@ -21,9 +21,10 @@ export const initialThreads = () => ({
 // 대사에 storm: [...] 문구 목록이 있으면 그 문구들이 차례로 올라온다.
 export const STORM_COUNTS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 6];
 
+// 문구는 글자만("오빠?") 또는 보낸 시각과 함께({ t: "오빠?", time: "14:45" }) 적을 수 있다
 export const stormItems = (line) =>
   Array.isArray(line?.storm)
-    ? line.storm.map((text) => ({ who: "soyul", text }))
+    ? line.storm.map((m) => (typeof m === "string" ? { who: "soyul", text: m } : { who: "soyul", text: m.t, time: m.time }))
     : STORM_COUNTS.map((n) => ({ who: "soyul", text: Array(n).fill("오빠 어디야?").join(" ") }));
 
 

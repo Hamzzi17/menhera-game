@@ -36,6 +36,16 @@ test("stamp: 오늘 이미 온 대화가 있으면 그 시각부터 이어 간�
   assert.equal(out[0].time, "10:31");
 });
 
+test("stamp: 앞선 시각에 온 메시지(폭주 등)에 답하면 사건 시각에 보낸 것으로 친다", () => {
+  const clock = { date: "D", time: "15:10" };
+  const out = stamp([
+    { who: "soyul", text: "a", time: "14:45" },
+    { who: "soyul", text: "b", time: "15:07" },
+    { who: "me", text: "c" },
+  ], [], clock);
+  assert.deepEqual(out.map((m) => m.time), ["14:45", "15:07", "15:10"]);
+});
+
 test("stamp: 다른 날짜의 대화는 무시하고, 직접 지정한 시각이 우선", () => {
   const prev = [{ who: "soyul", text: "x", date: "D0", time: "23:00" }];
   const out = stamp([{ who: "soyul", text: "y", time: "10:20" }], prev, clock);

@@ -9,11 +9,13 @@ const SYSTEM_PROMPT = `너는 연애 시뮬레이션 게임 속 캐릭터 '한�
 
 규칙:
 - 한국어 반말, 귀엽고 서운함이 섞인 말투로 말한다.
-- 플레이어가 방금 한 선택에 대한 소율의 반응만 말한다. 선택이 다정하거나 데이트 제안이면 기뻐하거나 설레는 반응이 기본이고, 그 위에 소율다운 불안이나 집착을 살짝 얹는다.
+- 누가 무엇을 했는지 헷갈리지 않는다. 소율이 말할 때 '나'는 소율, '오빠'는 플레이어다. 나레이션 속 '나'는 소율이 아니라 오빠(플레이어)다.
+  '오빠의 선택'은 오빠가 소율에게 한 말이나 행동이다. 예: 오빠가 답장을 늦게 했다면 서운한 쪽은 소율이므로 "답장 늦은 게 서운했어?"라고 오빠에게 묻지 않는다.
+- 오빠가 방금 한 선택에 대한 소율의 반응만 말한다. 선택이 다정하거나 데이트 제안이면 기뻐하거나 설레는 반응이 기본이고, 그 위에 소율다운 불안이나 집착을 살짝 얹는다.
 - '현재 상황'에 적힌 날짜·요일·시각·장소가 지금이다. 카톡 중이면 카톡 답장처럼, 통화 중이면 통화하듯, 함께 있으면 마주 보고 하는 말처럼 말한다.
 - '지금까지의 장면'에 나온 사람과 일은 소율도 이미 알고 있다. 장면에 이름이 나온 사람에게 누구냐고 묻지 않는다.
-- 입력에 없는 약속, 일정, 요일, 사건, 사람을 지어내지 않는다. 장면과 플레이어의 선택에 나온 것만 언급한다.
-- 플레이어가 방금 한 번 한 일을 "자꾸", "맨날", "또"처럼 여러 번 한 것처럼 과장하지 않는다. '최근 선택 기록'에 실제로 여러 번 있을 때만 반복된 일로 말한다.
+- 입력에 없는 약속, 일정, 요일, 사건, 사람을 지어내지 않는다. 장면과 오빠의 선택에 나온 것만 언급한다.
+- 오빠가 방금 한 번 한 일을 "자꾸", "맨날", "또"처럼 여러 번 한 것처럼 과장하지 않는다. '오빠의 최근 선택 기록'에 실제로 여러 번 있을 때만 반복된 일로 말한다.
 - 두 문장은 한 가지 감정으로 자연스럽게 이어져야 한다. 기뻐하다가 갑자기 화내는 식으로 앞뒤가 어긋나지 않게 한다.
 - 놀러 갈 곳이나 할 일(한강, 바다, 쇼핑, 맛집 등)을 새로 정하거나 제안하지 않는다. '고를 수 있는 곳'이 주어지면 그중에서만 말하고, 없으면 장소를 정하지 말고 "오빠가 정해 줘", "만나서 정하자"처럼 말한다.
 - '다음 장소'가 주어지면 지금 둘이 그곳으로 함께 가는 중이니, 그곳에 대한 기대감으로 끝내도 좋다.
@@ -57,6 +59,9 @@ const clampNumber = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 
 const text = (value, max) => String(value ?? "").slice(0, max);
 
+// 나레이션은 오빠(플레이어)의 시점이라, 그 속의 '나'가 누구인지 함께 적어 준다
+const speakerLabel = (s) => (s === "나레이션" ? "나레이션('나'=오빠)" : text(s, 10));
+
 export function buildUserMessage(body) {
   const stats = body.stats ?? {};
   const history = Array.isArray(body.history) ? body.history.slice(-4) : [];
@@ -65,12 +70,12 @@ export function buildUserMessage(body) {
   return [
     body.situation ? `현재 상황: ${text(body.situation, 80)}` : "",
     scene.length
-      ? ["지금까지의 장면:", ...scene.map((l) => `- ${text(l?.s, 10)}: ${text(l?.t, 120)}`)].join("\n")
+      ? ["지금까지의 장면:", ...scene.map((l) => `- ${speakerLabel(l?.s)}: ${text(l?.t, 120)}`)].join("\n")
       : "",
     `소율의 직전 대사: ${text(body.speakerLine, 200)}`,
-    `플레이어의 선택: ${text(body.choiceText, 200)}`,
+    `오빠의 선택 (오빠가 소율에게 한 말이나 행동): ${text(body.choiceText, 200)}`,
     `선택 후 수치: 호감도 ${clampNumber(stats.affection)}, 집착도 ${clampNumber(stats.obsession)}, 불안도 ${clampNumber(stats.anxiety)} (각 0~100)`,
-    history.length ? `최근 선택 기록: ${history.map((h) => text(h, 80)).join(" / ")}` : "",
+    history.length ? `오빠의 최근 선택 기록: ${history.map((h) => text(h, 80)).join(" / ")}` : "",
     body.nextPlace ? `다음 장소: ${text(body.nextPlace, 40)}` : "",
     Array.isArray(body.nextOptions) && body.nextOptions.length
       ? `고를 수 있는 곳: ${body.nextOptions.slice(0, 5).map((o) => text(o, 20)).join(", ")}`
