@@ -469,6 +469,12 @@ function App() {
 
   const banner = phone.banner;
 
+  // 폰을 열었을 때의 소율이 대화방: 카톡 장면 중이면 지금 주고받는 중인 메시지까지 보여 준다
+  // (지금 장면의 메시지는 장면이 끝나야 대화 기록에 저장되므로, 화면에 보이는 대화로 오늘 부분을 바꿔 끼운다)
+  const browseThreads = chat
+    ? { ...phone.threads, soyul: [...phone.threads.soyul.filter((m) => m.date !== clock.date), ...chat.items] }
+    : phone.threads;
+
   // 폰 버튼을 한 번도 안 눌러 봤으면 옆에 말풍선으로 알려 준다
   function openPhone() {
     phone.open("home");
@@ -487,7 +493,8 @@ function App() {
         unread={phone.unreadTotal}
         onPhone={openPhone}
         onMenu={() => setMenuOpen(true)}
-        phoneDisabled={withPhone}
+        // 폰은 언제든 열 수 있다. 다만 카톡 폭주가 쏟아지는 동안에는 닫아 둔다
+        phoneDisabled={stormOn}
         phoneTip={phoneTip}
       />
 
@@ -516,12 +523,12 @@ function App() {
           />
         )}
 
-        {!withPhone && phone.isOpen && (
+        {phone.isOpen && (
           <BrowsePhone
             key={phone.startApp}
             clock={clock}
             initial={phone.startApp}
-            threads={phone.threads}
+            threads={browseThreads}
             unread={phone.unread}
             calls={phone.calls}
             onReadThread={phone.markThreadRead}

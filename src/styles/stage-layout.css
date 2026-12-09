@@ -567,3 +567,9 @@
   padding: 6px 0;
   background: rgba(255, 255, 255, 0.94);
 }
+
+/* 카톡·전화 장면에서 폰을 열면, 뒤에 있던 장면의 폰은 잠깐 숨긴다 (폰이 두 대 겹쳐 보이지 않도록) */
+.scene.dim .phone-layer.chat,
+.scene.dim .phone-layer.call {
+  visibility: hidden;
+}
