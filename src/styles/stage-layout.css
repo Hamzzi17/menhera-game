@@ -192,8 +192,13 @@
   letter-spacing: 1px;
 }
 
-.gauge-title .up { color: #ffb3dc; text-shadow: 0 0 12px #ff4fa3; }
-.gauge-title .down { color: #a8caff; text-shadow: 0 0 12px #5a8dff; }
+/* 수치마다 고유 색: 집착 = 보라·분홍, 불안 = 파랑 */
+.gauge-title .obsession { color: #f0b8ff; text-shadow: 0 0 12px #c45bff; }
+.gauge-title .anxiety { color: #b5dcff; text-shadow: 0 0 12px #4f8dff; }
+.gauge-title .up::after { content: " ▲"; font-size: 0.7em; }
+.gauge-title .down::after { content: " ▼"; font-size: 0.7em; }
+.c-obs { color: #f0b8ff; }
+.c-anx { color: #9fd0ff; }
 
 .gauge-row {
   display: flex;

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import Scene from "./Scene";
-import { mania } from "../lib/engine.js";
 import { ENDING_LOOK } from "../data/endings.js";
 
 // 엔딩 화면: 엔딩 일러스트(또는 장면 연출) + 제목/글, 최종 수치, 다시 하기 / 도감 / 타이틀 버튼
@@ -30,7 +29,8 @@ function EndingScreen({ ending, stats, isNew, onRestart, onGallery, onTitle }) {
         <p>{ending.text}</p>
 
         <div className="ending-status">
-          <span>🌀 집착·불안 {mania(stats)}</span>
+          <span>🌀 집착 {stats.obsession}</span>
+          <span>💧 불안 {stats.anxiety}</span>
         </div>
 
         <div className="ending-actions">

@@ -52,7 +52,6 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
         </div>
 
         {aiAvailable && (
-          <>
         <label className="ai-toggle">
 
           <input
@@ -64,14 +63,14 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
           AI 대사 모드 (Claude가 내 선택에 반응하는 소율의 대사를 만들어요)
 
         </label>
+        )}
 
         <p className="title-note">
+          소율이가 선을 넘는 행동을 받아 주면 🌀 집착이, 서운하게 하면 💧 불안이 올라요.<br />
           플레이 중 오른쪽 위 📱 버튼을 누르면 카톡과 통화 기록을 다시 볼 수 있어요.<br />
-          AI 대사가 늦거나 실패하면 준비된 기본 대사로 이어집니다.
+          {aiAvailable && <>AI 대사가 늦거나 실패하면 준비된 기본 대사로 이어집니다. </>}
           소율이를 자꾸 서운하게 하면… 무슨 일이 생길지 몰라요.
         </p>
-          </>
-        )}
 
       </div>
 

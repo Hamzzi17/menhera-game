@@ -2,7 +2,7 @@
 
 export const clamp = (n) => Math.max(0, Math.min(100, n));
 
-export const INITIAL_STATS = { affection: 50, obsession: 30, anxiety: 20 };
+export const INITIAL_STATS = { affection: 30, obsession: 30, anxiety: 20 };
 
 export function applyChoice(stats, choice) {
   return {
@@ -72,6 +72,7 @@ export function reactionExpression(choice, stats) {
   return "normal";
 }
 
-// 화면에 보여 주는 단 하나의 수치: 집착과 불안을 합친 "집착·불안" 게이지.
+// 화면에 보여 주는 수치는 집착과 불안 두 가지.
 // (호감도는 숨겨진 내부 수치로만 쓰이고, 엔딩 판정에 반영된다)
-export const mania = (stats) => Math.round((stats.obsession + stats.anxiety) / 2);
+export const SHOWN_STATS = ["obsession", "anxiety"];
+export const shownChanged = (before, after) => SHOWN_STATS.some((k) => before[k] !== after[k]);

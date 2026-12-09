@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   INITIAL_STATS, clamp, applyChoice, applyFlag, matches, resolveNext,
-  lineText, getLines, expressionAt, reactionExpression, mania, strikes,
+  lineText, getLines, expressionAt, reactionExpression, shownChanged, strikes,
 } from "../src/lib/engine.js";
 
 test("clamp: 0~100 범위로 자른다", () => {
@@ -69,9 +69,11 @@ test("reactionExpression", () => {
   assert.equal(reactionExpression({ affection: 0 }, { anxiety: 70 }), "sad");
 });
 
-test("mania: 집착과 불안의 평균(반올림)", () => {
-  assert.equal(mania({ obsession: 30, anxiety: 20 }), 25);
-  assert.equal(mania({ obsession: 31, anxiety: 20 }), 26);
+test("화면 게이지(집착·불안)가 바뀌었을 때만 보여 준다 (호감도만 바뀌면 숨김)", () => {
+  const base = { affection: 30, obsession: 30, anxiety: 20 };
+  assert.equal(shownChanged(base, { ...base, affection: 40 }), false);
+  assert.equal(shownChanged(base, { ...base, obsession: 40 }), true);
+  assert.equal(shownChanged(base, { ...base, anxiety: 10 }), true);
 });
 
 test("서운한 선택(strike)은 할 때마다 strike1, strike2… 로 쌓인다", () => {
