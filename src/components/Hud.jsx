@@ -1,8 +1,25 @@
 import { useEffect, useState } from "react";
 import { mania } from "../lib/engine.js";
 import { TIMING } from "../config.js";
+import { isSoundOn, onSoundChange, setSoundOn } from "../lib/sound.js";
 
-// 화면 구석의 버튼 (폰 / 메뉴)과 상태 확인 메뉴
+// 화면 구석의 버튼 (소리 / 폰 / 메뉴)과 상태 확인 메뉴
+
+// 배경음악·효과음 켜기/끄기
+export function SoundToggle() {
+  const [on, setOn] = useState(isSoundOn);
+  useEffect(() => onSoundChange(setOn), []);
+  return (
+    <button
+      className="hud-btn"
+      onClick={() => setSoundOn(!on)}
+      aria-label={on ? "소리 끄기" : "소리 켜기"}
+      title={on ? "소리 끄기" : "소리 켜기"}
+    >
+      {on ? "🔊" : "🔇"}
+    </button>
+  );
+}
 
 export function HudButtons({ unread, onPhone, onMenu, phoneDisabled, phoneTip }) {
   return (
@@ -10,6 +27,7 @@ export function HudButtons({ unread, onPhone, onMenu, phoneDisabled, phoneTip })
       {phoneTip && !phoneDisabled && (
         <button className="hud-tip" onClick={onPhone}>📱 폰을 눌러 카톡·통화 기록을 확인할 수 있어요</button>
       )}
+      <SoundToggle />
       <button className="hud-btn" onClick={onPhone} disabled={phoneDisabled} aria-label="휴대폰">
         📱
         {unread > 0 && <b className="badge">{unread >= 99 ? "99+" : unread}</b>}

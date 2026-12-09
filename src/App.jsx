@@ -14,6 +14,7 @@ import { buildChatItems, itemsOf, lastSoyulText, stormItems } from "./lib/chat.j
 import { fetchReaction } from "./lib/ai.js";
 import { loadRecords, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
 import { TIMING } from "./config.js";
+import { setDarkMood } from "./lib/sound.js";
 
 import { useGauge } from "./hooks/useGauge";
 import { useStorm } from "./hooks/useStorm";
@@ -115,6 +116,10 @@ function App() {
   const ending = endingReady
     ? (current.ending ? endingById(current.ending) : getEnding(stats, flags))
     : null;
+
+  // 감금 장면·납치 엔딩에서는 잔잔한 배경음악을 거의 꺼 둔다
+  const darkMood = screen === "play" && (ending ? ending.id === "kidnap" : current.bg === "darkroom");
+  useEffect(() => { setDarkMood(darkMood); }, [darkMood]);
 
   // 전화: 맨 앞의 나레이션은 '수신 중' 화면에서 보여 준다
   const firstSpoken = lines.findIndex((l) => l.s !== "나레이션");

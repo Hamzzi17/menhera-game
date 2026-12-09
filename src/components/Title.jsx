@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ENDINGS } from "../data/endings";
 import Background from "../art/Backgrounds";
 import Character from "./Character";
+import { SoundToggle } from "./Hud";
 
 function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
   const unlocked = Object.keys(records.endings).length;
@@ -19,6 +20,8 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
 
   return (
     <div className="game title-screen">
+
+      <div className="hud-buttons title-sound"><SoundToggle /></div>
 
       <div className="title-art">
         <Background bg="chat" />
