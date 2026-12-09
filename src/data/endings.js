@@ -12,10 +12,11 @@ export const ENDINGS = [
   },
   {
     id: "true",
-    when: { affectionGte: 90, anxietyLte: 20, obsessionLte: 54 },
+    // 100일 뒤 소율이의 고백에서 불안을 함께 이야기하기로 해야(talk) 볼 수 있다
+    when: { affectionGte: 90, anxietyLte: 10, obsessionLte: 25, hasFlags: ["talk"] },
     title: "💌 True Ending: 불안해도 괜찮아",
     text: "소율이는 여전히 가끔 불안해한다. 하지만 이제 그럴 때면 먼저 '오늘은 좀 무서워'라고 말할 수 있게 되었다. 우리는 연락하는 시간을 정하고, 서로의 하루를 이야기하며 천천히 단단해졌다.",
-    hint: "소율이의 불안을 함께 이야기할 수 있게 되었다.",
+    hint: "소율이가 용기 내어 털어놓은 불안을, 함께 이야기하기로 했다.",
   },
   {
     id: "promise",
