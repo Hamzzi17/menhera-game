@@ -137,6 +137,11 @@
 
 /* ---------- 선택지: 반투명, 중앙에서 조금 아래 ---------- */
 
+/* 전화 받기/거절 선택지는 터치 화면(모바일)에서만. 마우스가 있는 PC에서는 폰 화면의 버튼으로 충분하다 */
+@media (hover: hover) and (pointer: fine) {
+  .choice-layer.ring { display: none; }
+}
+
 .choice-layer {
   position: absolute;
   left: 0;

@@ -269,6 +269,8 @@ function App() {
     // AI 모드: 소율의 반응 대사를 서버에 요청한다 (실패하면 null)
     const askAI = () => fetchReaction({
       speakerLine: lastSoyulText(lines, stats, phone.threads.soyul),
+      // 이 장면에서 방금까지 나온 대사 (누가 등장했고 무슨 일이 있었는지 AI가 알 수 있도록)
+      scene: lines.slice(-6).map((l) => ({ s: l.s, t: lineText(l, stats) })),
       choiceText: choice.text,
       stats: newStats,
       history: newHistory.slice(-4).map((h) => h.text),
@@ -560,9 +562,9 @@ function App() {
         </div>
       )}
 
-      {/* 전화가 울리면 폰의 버튼과 같은 일을 하는 선택지를 띄운다 (모바일에서 폰 버튼이 가려지는 경우 대비) */}
+      {/* 전화가 울리면 폰의 버튼과 같은 일을 하는 선택지를 띄운다 (모바일에서 폰 버튼이 가려지는 경우 대비, 마우스로 하는 PC에서는 숨김) */}
       {ringChoices && (
-        <div className="choice-layer">
+        <div className="choice-layer ring">
           <Choices
             choices={[{ text: "📞 받는다" }, { text: "거절한다" }]}
             onChoice={(_, i) => (i === 0 ? acceptCall() : declineCall())}

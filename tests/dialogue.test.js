@@ -16,6 +16,18 @@ test("요청 메시지: 현재 상황(날짜·요일·시각)과 다음 장소�
   assert.match(buildUserMessage({ nextPlace: "영화관" }), /다음 장소: 영화관/);
 });
 
+test("요청 메시지: 이 장면에서 나온 대사를 알려 준다 (등장인물을 AI가 알 수 있도록)", () => {
+  const msg = buildUserMessage({
+    scene: [
+      { s: "하윤", t: "...어? 오빠? 오랜만이다. 잘 지냈어?" },
+      { s: "한소율", t: "...하윤 씨, 맞죠?" },
+    ],
+    choiceText: "하윤과 반갑게 근황을 묻는다.",
+  });
+  assert.ok(msg.includes("지금까지의 장면:\n- 하윤: ...어? 오빠? 오랜만이다. 잘 지냈어?\n- 한소율: ...하윤 씨, 맞죠?"), msg);
+  assert.doesNotMatch(buildUserMessage({}), /지금까지의 장면/);
+});
+
 test("요청 메시지: 다음에 고를 장소 후보가 있으면 알려 준다", () => {
   assert.match(buildUserMessage({ nextOptions: ["고양이 카페", "영화관", "놀이공원"] }), /고를 수 있는 곳: 고양이 카페, 영화관, 놀이공원/);
   assert.doesNotMatch(buildUserMessage({}), /고를 수 있는 곳/);

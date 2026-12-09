@@ -82,11 +82,16 @@ test("납치 엔딩: 여러 사건의 선택지에서 끌려갈 수 있고, 수�
   const from = new Set();
   for (const [id, e] of playable) {
     for (const c of e.choices) {
-      if (targetsOf(c.next).includes("kidnap_event")) from.add(id);
+      const t = targetsOf(c.next);
+      if (t.includes("kidnap_event") || t.includes("kidnap_alone_event")) from.add(id);
+      // 카톡·전화 중(떨어져 있을 때)에는 '잠든 사이' 버전으로, 함께 있을 때는 '정신을 잃는' 버전으로 간다
+      const apart = e.mode === "chat" || e.mode === "call";
+      assert.ok(!t.includes(apart ? "kidnap_event" : "kidnap_alone_event"), `${id}: 납치 장면 버전이 상황과 맞지 않음`);
     }
   }
   assert.ok(from.size >= 15, `납치로 이어지는 사건이 ${from.size}개뿐`);
   assert.equal(story.kidnap_event.ending, "kidnap");
+  assert.equal(story.kidnap_alone_event.ending, "kidnap");
   assert.notEqual(getEnding({ affection: 0, obsession: 100, anxiety: 100 }).id, "kidnap");
 });
 

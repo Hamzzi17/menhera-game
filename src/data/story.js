@@ -231,7 +231,8 @@ const story = {
 
   cafe_incident: ev("SAT · 고양이 카페", "cafe", [
     N("계산을 하려고 일어났을 때, 카운터 직원이 달려왔다."),
-    X("직원", "normal", "저기요, 지갑 떨어뜨리셨어요! 다음에도 또 오세요. 단골되시면 좋겠다ㅎㅎ"),
+    X("직원", "normal", "저기요, 지갑 떨어뜨리셨어요!"),
+    X("직원", "annoyed", "다음에도 또 오세요. 단골되시면 좋겠다ㅎㅎ"),
     N("직원이 웃으며 내 손에 지갑을 직접 쥐여주었다. 뒤에서 소율이의 작은 숨소리가 떨려왔다."),
     S("yandere", "...오빠, 방금 그 사람 되게 오래 쳐다봤다? 고양이한테도 뺏기고, 직원한테도 뺏기는 거야?"),
   ], [
@@ -432,6 +433,7 @@ const story = {
   // 대사를 다 보면 선택지 없이 바로 엔딩으로 간다 (ending: 엔딩 id)
   // =========================================================
 
+  // 함께 있을 때: 눈앞이 핑 돌며 정신을 잃는다
   kidnap_event: {
     chapter: "???",
     bg: "darkroom",
@@ -441,6 +443,22 @@ const story = {
     lines: [
       N("어...? 갑자기 눈앞이 핑 돌더니 시야가 흐려졌다.", { fx: "faint", e: "yandere" }),
       N("정신을 차려 보니 어느 어두컴컴한 방 안이었다.", { fx: "wake", e: "yandere" }),
+      S("yandere", "오빠, 일어났어?"),
+      S("sad", "오빠가 자꾸 다른 사람들만 신경 쓰길래... 소율이도 어쩔 수 없었어ㅠ"),
+      S("lovesick", "우리 앞으로는 평생 둘이서만 함께 하는 거야~", { fx: "zoom" }),
+    ],
+  },
+
+  // 떨어져 있을 때(카톡·전화 중): 그날 밤 잠들었다가 깨어 보니 끌려와 있다
+  kidnap_alone_event: {
+    chapter: "???",
+    bg: "darkroom",
+    clock: "날짜 모름|03:33",
+    endingCheck: true,
+    ending: "kidnap",
+    lines: [
+      N("그날 밤, 휴대폰을 내려놓고 그대로 잠이 들었다.", { fx: "faint", e: "yandere" }),
+      N("눈을 떠 보니 내 방이 아니었다. 어느 어두컴컴한 방 안이었다.", { fx: "wake", e: "yandere" }),
       S("yandere", "오빠, 일어났어?"),
       S("sad", "오빠가 자꾸 다른 사람들만 신경 쓰길래... 소율이도 어쩔 수 없었어ㅠ"),
       S("lovesick", "우리 앞으로는 평생 둘이서만 함께 하는 거야~", { fx: "zoom" }),
@@ -460,6 +478,16 @@ const story = {
   },
 
 };
+
+// 카톡·전화 중(소율이와 떨어져 있을 때)의 선택에서 납치로 이어지면, 그 자리에서 정신을 잃는 대신
+// 그날 밤 잠들었다가 깨어 보니 끌려와 있는 장면으로 보낸다.
+for (const event of Object.values(story)) {
+  if (event.mode !== "chat" && event.mode !== "call") continue;
+  for (const choice of event.choices ?? []) {
+    if (typeof choice.next === "string") continue;
+    for (const b of choice.next.branches) if (b.to === "kidnap_event") b.to = "kidnap_alone_event";
+  }
+}
 
 
 export default story;
