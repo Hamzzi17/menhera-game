@@ -110,9 +110,21 @@
   color: #a88fb8;
 }
 
+/* 안내문은 한 문장을 한 줄에: 줄을 바꾸지 않고, 화면이 좁으면 글씨를 조금 줄인다.
+   31.7 은 가장 긴 문장(오른쪽 위 📱 버튼 안내)의 길이(글자 크기 배수), 29.7 은 AI 대사 모드 문구의 길이, 30px 는 체크 상자와 간격 */
+.title-body {
+  container-type: inline-size;
+}
+
 .title-note p {
   margin: 0;
-  text-wrap: balance;
+  white-space: nowrap;
+  font-size: clamp(9px, calc(100cqw / 31.7), 12px);
+}
+
+.ai-toggle span {
+  white-space: nowrap;
+  font-size: clamp(9px, calc((100cqw - 30px) / 29.7), 13.5px);
 }
 
 .title-note code {
