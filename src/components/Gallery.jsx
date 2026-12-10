@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ENDINGS } from "../data/endings";
-import { TITLES, SPECIAL_TITLES, titlesOf } from "../data/titles";
+import { TITLES, SPECIAL_TITLES, titlesOf, titleDesc } from "../data/titles";
 import { BASE_OUTFIT, OUTFITS, WARDROBE_SIZE } from "../data/outfits";
 
 function formatDate(iso) {
@@ -74,7 +74,9 @@ function Gallery({ records, fromEnding, onBack, onTitle, onReset }) {
   const locked = ENDINGS.filter((e) => !records.endings[e.id]);
   const rate = Math.round((seen.length / ENDINGS.length) * 100);
   const titleTotal = Object.values(TITLES).reduce((n, list) => n + list.length, 0) + SPECIAL_TITLES.length;
-  const titleCount = seen.reduce((n, e) => n + titlesOf(e.id, records.endings[e.id].count, records.titles).length, 0);
+  // 엔딩 카드에 붙지 않는 특별 칭호 (엔딩 수집가 등): 수집률 칸에 보여 준다
+  const overall = SPECIAL_TITLES.filter((t) => !t.ending && records.titles?.[t.name]).map((t) => t.name);
+  const titleCount = seen.reduce((n, e) => n + titlesOf(e.id, records.endings[e.id].count, records.titles).length, 0) + overall.length;
 
   function handleReset() {
     if (window.confirm("엔딩 도감과 플레이 기록을 모두 지울까요?\n지운 기록은 되돌릴 수 없어요.")) {
@@ -103,6 +105,12 @@ function Gallery({ records, fromEnding, onBack, onTitle, onReset }) {
           <span>엔딩 {seen.length} / {ENDINGS.length}</span>
           <span>🏅 칭호 {titleCount} / {titleTotal}</span>
         </div>
+        {overall.length > 0 && (
+          <div className="title-list gallery-rate-titles">
+            {overall.map((t) => <span key={t} className="title-chip" title={titleDesc(t) ?? undefined}>🏅 {t}</span>)}
+          </div>
+        )}
+        {overall.map((t) => titleDesc(t) && <p key={t} className="gallery-rate-desc">{titleDesc(t)}</p>)}
       </section>
 
       {seen.length === 0 && (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Scene from "./Scene";
 import { ENDING_LOOK, nextEndingHint } from "../data/endings.js";
+import { titleDesc } from "../data/titles.js";
 
 // 엔딩 화면: 엔딩 일러스트(또는 장면 연출) + 제목/글, 최종 수치, 다시 하기 / 도감 / 타이틀 버튼
 // public/endings/<엔딩 id>.png 가 있으면 그 일러스트를 컷신처럼 보여 준다.
@@ -34,6 +35,7 @@ function EndingScreen({ ending, stats, isNew, newTitle, seenEndings = {}, onRest
             <div className="title-popup-medal" aria-hidden="true">🏅</div>
             <p className="title-popup-head">칭호를 획득하였습니다!</p>
             <strong className="title-popup-name">「{newTitle}」</strong>
+            {titleDesc(newTitle) && <p className="title-popup-desc">{titleDesc(newTitle)}</p>}
             <p className="title-popup-sub">엔딩 도감에서 모은 칭호를 다시 볼 수 있어요.</p>
             <button className="restart" onClick={() => setClosedTitle(newTitle)} autoFocus>닫기</button>
           </div>

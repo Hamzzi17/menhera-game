@@ -43,3 +43,19 @@ test("다음 엔딩 힌트: 못 본 일반 엔딩 먼저, 다 보면 히든, 전
   assert.equal(nextEndingHint(all, "kidnap"), null);
   for (let i = 0; i < 20; i++) assert.notEqual(nextEndingHint({}, "kidnap", () => i / 20)?.hint, ENDINGS.find((e) => e.id === "kidnap").hint);
 });
+
+test("특별 칭호: 히든까지 모든 엔딩을 모으면 「엔딩 수집가」", () => {
+  const all = Object.fromEntries(ENDINGS.map((e) => [e.id, { count: 1 }]));
+  const { addicted, ...missingOne } = all;
+  assert.ok(addicted);
+  assert.ok(newSpecialTitles("true", { choices: 30, seen: all }).includes("엔딩 수집가"));
+  assert.ok(!newSpecialTitles("true", { choices: 30, seen: missingOne }).includes("엔딩 수집가"));
+  assert.ok(!newSpecialTitles("true", { choices: 30, seen: all }, { "엔딩 수집가": "x" }).includes("엔딩 수집가"));
+  assert.ok(!titlesOf("true", 1, { "엔딩 수집가": "x" }).includes("엔딩 수집가"));
+});
+
+import { titleDesc } from "../src/data/titles.js";
+test("「엔딩 수집가」 설명은 '미연시의 신!'으로 시작한다", () => {
+  assert.ok(titleDesc("엔딩 수집가").startsWith("미연시의 신!"));
+  assert.equal(titleDesc("그 방의 단골"), null);
+});

@@ -1,3 +1,5 @@
+import { ENDINGS } from "./endings.js";
+
 // 같은 엔딩을 여러 번 보면 받는 칭호.  [달성 횟수, 칭호]
 export const TITLES = {
   kidnap:      [[3, "또 그 방이다"], [10, "그 방의 단골"]],
@@ -25,16 +27,24 @@ export const TITLES = {
 export const ADDICTED_AFTER = 10;
 
 // 횟수가 아니라 그 판의 플레이 방식으로 받는 칭호.
-//   ending  도감에서 이 칭호를 보여 줄 엔딩,  from  이 엔딩들로 끝난 판에서 받을 수 있다,  test  받을 조건 (choices: 그 판에서 고른 선택지 수)
+//   ending  도감에서 이 칭호를 보여 줄 엔딩 (null 이면 도감 맨 위 수집률 칸에 보여 준다)
+//   from    이 엔딩들로 끝난 판에서 받을 수 있다 (null 이면 어느 엔딩이든)
+//   desc    칭호 설명 (획득 창과 도감에 보인다)
+//   test    받을 조건  choices: 그 판에서 고른 선택지 수,  seen: 이번 판까지 본 엔딩들 { 엔딩 id: … }
 // 납치는 서운한 선택 여섯 번이면 무조건이라, 처음부터 내리 서운하게 하면 선택 6번 만에 납치된다 (그보다 빠른 길은 없다)
 export const FAST_KIDNAP_CHOICES = 6;
 export const SPECIAL_TITLES = [
+  // 히든 엔딩까지 모든 엔딩을 다 모으면
+  { name: "엔딩 수집가", desc: "미연시의 신! 히든 엔딩까지 모든 엔딩을 모았어요.", ending: null, from: null, test: ({ seen = {} }) => ENDINGS.every((e) => seen[e.id]) },
   { name: "최단 시간 납치", ending: "kidnap", from: ["kidnap", "addicted"], test: ({ choices }) => choices <= FAST_KIDNAP_CHOICES },
 ];
 
+// 칭호 설명 (설명이 있는 특별 칭호만)
+export const titleDesc = (name) => SPECIAL_TITLES.find((t) => t.name === name)?.desc ?? null;
+
 // 이번 판으로 받을 수 있는 특별 칭호 (이미 받은 것은 빼고)
 export const newSpecialTitles = (endingId, play, owned = {}) =>
-  SPECIAL_TITLES.filter((t) => t.from.includes(endingId) && t.test(play) && !owned[t.name]).map((t) => t.name);
+  SPECIAL_TITLES.filter((t) => (!t.from || t.from.includes(endingId)) && t.test(play) && !owned[t.name]).map((t) => t.name);
 
 // 지금까지 받은 칭호들 (적은 횟수부터, 특별 칭호는 그 뒤에)
 export const titlesOf = (endingId, count, owned = {}) => [

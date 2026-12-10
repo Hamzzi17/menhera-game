@@ -321,7 +321,8 @@ function App() {
 
     recordedRef.current = playId;
 
-    const special = newSpecialTitles(ending.id, { choices: history.length }, records.titles);
+    const seen = { ...records.endings, [ending.id]: true };
+    const special = newSpecialTitles(ending.id, { choices: history.length, seen }, records.titles);
     const result = recordPlay(records, {
       endingId: ending.id,
       stats,

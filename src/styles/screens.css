@@ -246,6 +246,18 @@
   box-shadow: 0 0 24px rgba(255, 79, 163, 0.25);
 }
 
+.title-list.gallery-rate-titles {
+  justify-content: center;
+  margin: 12px 0 0;
+}
+
+.gallery-rate-desc {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: #ffe27a;
+}
+
 .gallery-rate-top {
   display: flex;
   align-items: baseline;
@@ -547,6 +559,7 @@
 }
 .title-popup-medal { font-size: 56px; line-height: 1; filter: drop-shadow(0 0 12px rgba(255, 220, 120, 0.8)); }
 .title-popup-head { margin: 12px 0 6px; font-size: 15px; letter-spacing: 0.06em; color: #ffd1ea; }
+.title-popup-desc { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #ffe27a; text-wrap: balance; }
 .title-popup-name { display: block; margin-bottom: 10px; font-size: 24px; word-break: keep-all; }
 .title-popup-sub { margin: 0 0 18px; font-size: 12px; opacity: 0.7; }
 @keyframes title-popup-fade { from { opacity: 0; } to { opacity: 1; } }
