@@ -83,7 +83,7 @@ export const TEXTS = [
   ], { line: 2, if: { lacksFlags: ["hayoon_line"] } }),
 
   // 친구 모임: 예전엔 하윤이도 그 자리에 있었다
-  T("h2f", "hayoon", "friends_event", "민수가 단톡에 오빠 여자친구 사진 올렸더라 ㅋㅋ 예전엔 거기 나도 있었는데.", [
+  T("h2f", "hayoon", "friends_event", "민수가 인스타에 올린 단체 사진 보니 우리 다같이 가던 단골 고깃집 갔더라? 예전엔 나도 거기 있었는데.", [
     r("ㅋㅋ 그때 재밌었지. 너도 잘 지내지?", { hayoon: 15, suspicion: 10 }, { flag: "h_warm2", answer: { text: "h3" } }),
     r("ㅋㅋ 그러게", { hayoon: 5 }),
     r("하윤아, 이런 얘기는 안 하는 게 좋을 것 같아", { hayoon: -15 }, { flag: "hayoon_line", answer: "...그렇지. 미안." }),

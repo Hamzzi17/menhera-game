@@ -868,7 +868,7 @@ function App() {
       {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
       {storm.cover && <BubbleStorm texts={curLine?.cover ?? curLine?.storm} />}
       {stormOn && (
-        <button className="storm-skip" onClick={storm.skip} aria-label="건너뛰기">SKIP ▸▸</button>
+        <button className="storm-skip" onClick={storm.skip} aria-label="건너뛰기">SKIP ▸</button>
       )}
 
       {menuOpen && (

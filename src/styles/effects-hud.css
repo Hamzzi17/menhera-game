@@ -256,7 +256,7 @@
 /* 카톡 폭주 건너뛰기 (오른쪽 아래, 게임의 핑크·보라 톤) */
 .storm-skip {
   position: absolute;
-  right: 28px;
+  right: 44px;
   bottom: 40px;
   z-index: 60;
   padding: 9px 20px;
