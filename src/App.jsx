@@ -784,7 +784,7 @@ function App() {
         expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
         cast={line?.cast ?? current.cast}
         // 선물한 옷은 다음 장면부터 입는다 (감금 장면에서는 원래 옷)
-        outfit={worn && sceneBg !== "darkroom" ? worn : null}
+        outfit={worn && sceneBg !== "darkroom" && outfitById(worn)?.wornArt !== false ? worn : null}
         incident={current.incident}
         fx={reaction ? null : line?.fx}
         eventKey={`${playId}-${currentId}`}

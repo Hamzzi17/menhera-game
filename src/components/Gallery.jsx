@@ -47,7 +47,10 @@ function Wardrobe({ records }) {
           owned(o) ? (
             <div key={o.id} className="wardrobe-card">
               <div className="wardrobe-thumb">
-                <img src={o.id === BASE_OUTFIT.id ? "/characters/default.png" : `/characters/outfits/${o.id}/default.png`} alt="" />
+                <img
+                  src={o.id === BASE_OUTFIT.id ? "/characters/default.png" : o.wornArt === false ? `/outfits/${o.id}.png` : `/characters/outfits/${o.id}/default.png`}
+                  alt=""
+                />
               </div>
               <h3>{o.name}</h3>
               <p>{o.desc}</p>

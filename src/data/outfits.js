@@ -4,7 +4,8 @@
 //   public/characters/outfits/<id>/default.png    그 옷을 입은 소율이 (소율이 기본 그림과 같은 714×1000)
 //   public/characters/outfits/<id>/<표정>.png      (있으면) 표정별 그림 (shy·angry 가 있으면 cute·lovesick·annoyed 도 그것을 쓴다)
 //
-//   ready    입은 그림이 준비된 옷만 앱에 보인다
+//   ready    준비된 옷만 앱에 보인다
+//   wornArt  false 면 입은 그림이 아직 없다: 입어도 소율이 기본 그림으로 보이고, 옷장에는 선물하기 앱의 옷 그림이 보인다
 //   reply    선물을 받은 소율이의 답장, delta: 처음 선물했을 때 바뀌는 수치
 //
 // 선물하면 외출 준비를 하고 나오는 장면이나 다음 날부터 그 옷을 입고 나온다.
@@ -43,6 +44,7 @@ export const OUTFITS = [
     name: "오버핏 집업 & 플리츠 스커트",
     desc: "보라색 줄무늬가 들어간 검은 집업",
     ready: true,
+    wornArt: false, // 입은 그림을 다시 만들 때까지 소율이 기본 그림으로 보인다
     intro: {
       note: "소율이는 내가 선물한 검은 오버핏 집업을 어깨에 걸치고 있었다.",
       line: ["shy", "오빠가 사 준 집업 입고 왔어. 소매가 길어서 손이 쏙 숨어ㅎㅎ ...오빠가 잡아 줘야 꺼내 줄 거야."],
@@ -56,6 +58,7 @@ export const OUTFITS = [
     name: "크림 코트 & 퍼 머플러",
     desc: "크림색 코트에 분홍 퍼 머플러",
     ready: true,
+    wornArt: false, // 입은 그림을 다시 만들 때까지 소율이 기본 그림으로 보인다
     intro: {
       note: "소율이는 내가 선물한 크림색 코트에 분홍 퍼 머플러를 두르고 있었다.",
       line: ["shy", "오빠가 선물해 준 코트 입고 왔어. 머플러가 너무 포근해서... 오빠한테 안겨 있는 것 같아."],
