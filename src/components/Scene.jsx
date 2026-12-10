@@ -3,7 +3,6 @@ import { rng } from "../art/shapes";
 import Character from "./Character";
 
 // 장면: 배경 그림 + 장식 + 소율.
-// public/backgrounds/<배경>.png 가 있으면 그림 대신 그 이미지를 쓴다.
 
 const DECOR_TEXT = [
   ["愛してる", "私を見て"],
@@ -48,13 +47,6 @@ function Scene({ bg = "chat", time, expression, cast, outfit, incident, fx, even
 
       <div className="bg-layer">
         <Background bg={bg} time={time} />
-        <img
-          key={bg}
-          className="bg-image"
-          src={`/backgrounds/${bg}.png`}
-          alt=""
-          onError={(e) => { e.currentTarget.style.display = "none"; }}
-        />
       </div>
 
       <span className="decor-text left">{pair[0]}</span>

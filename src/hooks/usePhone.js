@@ -54,7 +54,6 @@ export function usePhone({ lineKey }) {
     setThreads((prev) => ({ ...prev, [who]: [...(prev[who] ?? []), ...messages] }));
   }, []);
   const addSoyulMessages = useCallback((messages) => addMessages("soyul", messages), [addMessages]);
-  const setSoyulUnread = useCallback((n) => setUnread((prev) => ({ ...prev, soyul: n })), []);
 
   const hideBanner = useCallback(() => setBanner(null), []);
 
@@ -71,6 +70,6 @@ export function usePhone({ lineKey }) {
   return {
     threads, unread, unreadTotal, calls, banner, isOpen, startApp,
     open, close, openBanner, hideBanner, reset, deliver,
-    markThreadRead, markCallsSeen, addCall, addMessages, addSoyulMessages, setSoyulUnread,
+    markThreadRead, markCallsSeen, addCall, addMessages, addSoyulMessages,
   };
 }

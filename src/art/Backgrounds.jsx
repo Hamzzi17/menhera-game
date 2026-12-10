@@ -1,7 +1,6 @@
 import { heart, sparkle, rng } from "./shapes";
 
 // 장면 배경 (SVG, 900 x 520). 참고 이미지의 핑크·블랙 네온 분위기로 직접 그렸다.
-// public/backgrounds/<이름>.png 를 넣으면 Scene 에서 이 그림 대신 그 이미지를 쓴다.
 
 const BACKGROUNDS = {
   chat:       { label: "📱 카카오톡" },

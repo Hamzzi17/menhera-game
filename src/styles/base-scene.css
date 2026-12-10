@@ -74,16 +74,11 @@ button {
 /* 주의: 장면(.scene)에는 배경 이름으로 bg-<이름> 클래스가 붙는다 (bg-photo, bg-park …).
    배경 그림 요소의 클래스가 배경 이름과 겹치면 장면 전체에 이 규칙이 걸리므로, 배경 이름으로 쓰지 않는 이름을 쓴다.
    (예전 이름 .bg-photo 가 인생네컷 배경 bg-photo 와 겹쳐, 네컷 엔딩 화면에서 소율이가 글 상자 아래로 밀려 있었다) */
-.bg-art,
-.bg-image {
+.bg-art {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.bg-image {
-  object-fit: cover;
 }
 
 .vignette {

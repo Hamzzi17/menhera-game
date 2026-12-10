@@ -235,8 +235,6 @@ function App() {
     on: stormOn,
     stormKey: `${playId}-${currentId}-${lineNo}`,
     total: stormTotal,
-    // 카톡 화면으로 보고 있는 메시지라 안 읽은 수에는 넣지 않는다
-    onCover: () => {},
     onFinish: advanceLine,
   });
 
@@ -725,13 +723,6 @@ function App() {
   // 아무 때나 사진을 보낼 수 있는 때: 카톡·전화 장면이 아니고, 답장을 기다리는 중이 아닐 때
   const canSendPhoto = !withPhone && !reaction && !sending && !ending;
 
-  // 소율이가 보내 달라고 한 사진 (대사의 askPhoto). 보낼 때까지 폰 버튼 옆에 안내를 띄운다
-  const asked = [
-    ...history.flatMap((h) => getLines(story[h.event], stats, flags)),
-    ...lines.slice(0, lineNo + 1),
-  ].map((l) => l.askPhoto).filter(Boolean);
-  const photoAsk = asked.find((id) => !flags.includes(SENT_FLAG(id)) && photos.some((p) => p.id === id)) ?? null;
-
   // 폰을 열었을 때의 소율이 대화방: 카톡 장면 중이면 지금 주고받는 중인 메시지까지 보여 준다
   // (지금 장면의 메시지는 장면이 끝나야 대화 기록에 저장되므로, 화면에 보이는 대화로 오늘 부분을 바꿔 끼운다)
   const browseThreads = chat
@@ -751,8 +742,7 @@ function App() {
 
   // 폰 버튼을 한 번도 안 눌러 봤으면 옆에 말풍선으로 알려 준다
   function openPhone() {
-    if (photoAsk && canSendPhoto) phone.open("thread:soyul");
-    else if (waiting) { phone.markThreadRead(waiting); phone.open(`thread:${waiting}`); }
+    if (waiting) { phone.markThreadRead(waiting); phone.open(`thread:${waiting}`); }
     else if (giftTip) { setGiftTipSeen(true); phone.open("gift"); }
     else phone.open("home");
     if (phoneTip) {
@@ -778,8 +768,7 @@ function App() {
         // 폰은 언제든 열 수 있다. 다만 카톡 폭주가 쏟아지는 동안에는 닫아 둔다
         phoneDisabled={stormOn}
         phoneTip={
-          photoAsk ? "📷 폰을 열어 소율이에게 사진을 보내 주세요"
-          : waiting ? `💬 ${CONTACTS[waiting].name}에게서 메시지가 왔어요`
+          waiting ? `💬 ${CONTACTS[waiting].name}에게서 메시지가 왔어요`
           : giftTip ? "🎁 소율이에게 옷을 선물할 수 있어요"
           : phoneTip
         }
