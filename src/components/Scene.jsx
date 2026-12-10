@@ -45,7 +45,7 @@ function Scene({ bg = "chat", time, expression, incident, fx, eventKey, dim, chi
         <Background bg={bg} time={time} />
         <img
           key={bg}
-          className="bg-photo"
+          className="bg-image"
           src={`/backgrounds/${bg}.png`}
           alt=""
           onError={(e) => { e.currentTarget.style.display = "none"; }}

@@ -11,6 +11,15 @@ export const ENDINGS = [
     hint: "서운한 일이 너무 많이 쌓이면…?",
   },
   {
+    // 히든 엔딩: 납치 엔딩을 여러 번(titles.js 의 ADDICTED_AFTER) 본 뒤 또 납치되면 이 엔딩이 된다
+    id: "addicted",
+    forced: true,
+    hidden: true,
+    title: "🛏️ Hidden Ending: 납치중독",
+    text: "창문 없는 방이 이제는 익숙하다. 아침마다 문고리가 돌아가는 소리를 기다리게 되었다. 소율이가 웃으며 묻는다. '오빠, 오늘은 도망 안 가?' 나는 고개를 젓는다. 이상하게도, 이 방은 생각보다 안락하다.",
+    hint: "같은 결말을 아주 여러 번 맞이한다면…?",
+  },
+  {
     id: "friends",
     when: { affectionGte: 50, obsessionLte: 10, anxietyLte: 35 },
     title: "🌿 Ending: 적당한 거리",
@@ -26,20 +35,20 @@ export const ENDINGS = [
   },
   {
     id: "promise",
-    when: { affectionGte: 80, anxietyLte: 40, obsessionLte: 60, hasFlags: ["promise", "photo"] },
+    when: { affectionGte: 70, anxietyLte: 40, obsessionLte: 60, hasFlags: ["promise", "photo"] },
     title: "📸 Special Ending: 네 컷의 약속",
     text: "관람차 안에서 한 약속, 그리고 인생네컷 속에서 웃고 있는 우리 둘. 소율이는 그 사진을 지갑에 넣고 다닌다. 불안해질 때마다 사진을 꺼내 보고, 그러고는 먼저 이렇게 문자를 보낸다. '오늘은 좀 무서운데, 퇴근하고 통화할까?'",
     hint: "토요일 데이트의 추억을 빠짐없이.",
   },
   {
     id: "obsession",
-    when: { obsessionGte: 80, affectionGte: 50 },
+    when: { obsessionGte: 78, affectionGte: 50 },
     title: "🌀 Bad Ending: 오빠만 있으면 돼",
     text: "소율이는 나를 세상에서 가장 좋아한다. 문제는 이제 그 세상에 나 말고는 아무것도 남지 않았다는 것이다.",
     hint: "무엇이든 다 받아 준다면…?",
   },  {
     id: "captive",
-    when: { obsessionGte: 70, anxietyLte: 30, affectionGte: 70 },
+    when: { obsessionGte: 65, anxietyLte: 30, affectionGte: 65 },
     title: "🔒 Bad Ending: 불안하지 않은 소율이",
     text: "소율이는 이제 불안해하지 않는다. 내 위치도, 비밀번호도, 하루 일정도 전부 알고 있으니까. 내 연락처에는 어느새 소율이 한 사람만 남아 있다.",
     hint: "다 받아 주면서도 늘 다정하다면…?",
@@ -47,35 +56,36 @@ export const ENDINGS = [
 
   {
     id: "blocked",
-    when: { affectionLte: 25 },
-    alt: { anxietyGte: 45, hasFlags: ["strike4"] },
+    // 마음이 완전히 닫힌 경우만 (예전엔 서운한 일이 조금만 쌓여도 이 엔딩이라 혼자 너무 자주 나왔다)
+    when: { affectionLte: 15 },
+    alt: { anxietyGte: 70, hasFlags: ["strike5"] },
     title: "📵 Bad Ending: 읽지 않은 마지막 메시지",
     text: "마지막 메시지에는 '더 이상 나 안 사랑하지?'라는 말만 남았다. 그 뒤로 소율이의 프로필은 보이지 않았다.",
     hint: "답장 없는 밤이 이어진다면…?",
   },
   {
     id: "codependent",
-    when: { obsessionGte: 60, anxietyGte: 20 },
+    when: { obsessionGte: 60, anxietyGte: 25 },
     title: "💞 Ending: 서로가 서로의 불안",
     text: "우리는 서로 없이는 하루도 버티지 못한다고 믿는다. 연락은 끊기지 않았고, 대신 안부는 점점 확인으로 바뀌었다. 이 관계가 사랑인지 불안의 교환인지는 아직 아무도 모른다.",
     hint: "받아 주기도, 서운하게 하기도 했다면…?",
   },
   {
     id: "cold",
-    when: { affectionLte: 45 },
+    when: { affectionLte: 38 },
     title: "🌧️ Sad Ending: 조용히 멀어진 사이",
     text: "소율이는 더 이상 서운하다고 말하지 않았다. 답장 간격이 길어지고, 대화는 짧아졌다. 어느 날 우리는 서로의 안부를 묻지 않게 되었다.",
     hint: "다정한 말이 조금 모자랐다면…?",
   },  {
     id: "counsel",
-    when: { affectionGte: 45, anxietyGte: 20, obsessionLte: 59 },
+    when: { affectionGte: 39, anxietyGte: 28, obsessionLte: 59 },
     title: "🩺 Ending: 상담실 앞에서",
     text: "어느 날 소율이가 먼저 말했다. '오빠, 나 전문가한테 상담받아 보고 싶어.' 우리는 함께 상담 예약을 잡았다. 한 번에 모든 게 나아지진 않았지만, 소율이는 처음으로 불안을 혼자 끌어안지 않기로 했다.",
     hint: "선은 그었지만, 불안은 아직 남아 있다면…?",
   },
   {
     id: "happy",
-    when: { affectionGte: 80, anxietyLte: 25, obsessionLte: 59 },
+    when: { affectionGte: 72, anxietyLte: 20, obsessionLte: 59 },
     title: "❤️ Happy Ending: 달콤한 연애",
     text: "소율이의 불안도 조금씩 가라앉았다. 서로를 믿는 법을 배운 우리는 오늘도 평범하지만 달콤한 하루를 보낸다.",
     hint: "서로를 믿는 평범한 연애.",
@@ -106,6 +116,7 @@ export const endingById = (id) => ENDINGS.find((e) => e.id === id);
 // public/endings/<id>.png 일러스트가 있으면 엔딩 화면과 도감에서 이 연출 대신 그 그림을 쓴다.
 export const ENDING_LOOK = {
   kidnap:      { bg: "darkroom",   face: "lovesick", blackout: true },
+  addicted:    { bg: "darkroom",   face: "happy" },
   true:        { bg: "festival",   face: "happy" },
   promise:     { bg: "photo",      face: "cute" },
   captive:     { bg: "room",       face: "yandere" },

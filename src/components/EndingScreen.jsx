@@ -5,7 +5,7 @@ import { ENDING_LOOK } from "../data/endings.js";
 // 엔딩 화면: 엔딩 일러스트(또는 장면 연출) + 제목/글, 최종 수치, 다시 하기 / 도감 / 타이틀 버튼
 // public/endings/<엔딩 id>.png 가 있으면 그 일러스트를 컷신처럼 보여 준다.
 
-function EndingScreen({ ending, stats, isNew, onRestart, onGallery, onTitle }) {
+function EndingScreen({ ending, stats, isNew, newTitle, onRestart, onGallery, onTitle }) {
   const look = ENDING_LOOK[ending.id] ?? ENDING_LOOK.normal;
   const [hasArt, setHasArt] = useState(true);
 
@@ -24,6 +24,7 @@ function EndingScreen({ ending, stats, isNew, onRestart, onGallery, onTitle }) {
 
       <div className="panel ending-panel">
         {isNew && <span className="new-badge">NEW ENDING</span>}
+        {newTitle && <span className="title-badge">🏅 칭호 획득: {newTitle}</span>}
 
         <h1>{ending.title}</h1>
         <p>{ending.text}</p>

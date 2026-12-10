@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import story from "./data/story.js";
 import { endingById, getEnding } from "./data/endings.js";
+import { ADDICTED_AFTER, newTitleAt } from "./data/titles.js";
 import { CONTACTS } from "./data/contacts.js";
 
 import {
@@ -95,6 +96,9 @@ function App() {
   const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
+  const [newTitle, setNewTitle] = useState(null);       // 이번 판으로 받은 칭호
+  // 이번 판을 시작할 때까지 본 납치 엔딩 수 (판 도중에 기록이 늘어도 엔딩이 바뀌지 않도록 시작할 때 정해 둔다)
+  const [kidnapsBefore, setKidnapsBefore] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   // 선택지를 고르는 동안 대사창을 접었는지 (대사 key 별로 기억한다)
   const [fold, setFold] = useState({ key: null, folded: false });
@@ -121,9 +125,11 @@ function App() {
   const lines = getLines(current, stats, flags);
   // 엔딩 사건: 대사가 있으면(납치 엔딩 등) 다 본 뒤에, 없으면 바로 엔딩 화면으로
   const endingReady = current.endingCheck && (lines.length === 0 || dialogueFinished);
-  const ending = endingReady
+  const baseEnding = endingReady
     ? (current.ending ? endingById(current.ending) : getEnding(stats, flags))
     : null;
+  // 납치를 여러 번 당한 뒤에는 히든 엔딩 「납치중독」
+  const ending = baseEnding?.id === "kidnap" && kidnapsBefore >= ADDICTED_AFTER ? endingById("addicted") : baseEnding;
 
 
   // 전화: 맨 앞의 나레이션은 '수신 중' 화면에서 보여 준다
@@ -158,7 +164,7 @@ function App() {
   const sceneTime = usePrev ? parseClock(prevEvent).time : clock.time;
 
   // 감금 장면·납치 엔딩에서는 잔잔한 배경음악 대신 음산한 음악을 튼다
-  const darkMood = screen === "play" && (ending ? ending.id === "kidnap" : sceneBg === "darkroom");
+  const darkMood = screen === "play" && (ending ? ending.id === "kidnap" || ending.id === "addicted" : sceneBg === "darkroom");
   useEffect(() => { setDarkMood(darkMood); }, [darkMood]);
 
   const curLine = lines[lineNo];
@@ -216,6 +222,7 @@ function App() {
 
     setRecords(result.records);
     setIsNewEnding(result.isNew);
+    setNewTitle(newTitleAt(ending.id, result.records.endings[ending.id].count));
   }, [ending, playId, records, stats, history]);
 
 
@@ -241,6 +248,8 @@ function App() {
     setDialogueFinished(false);
     setReaction(null);
     setIsNewEnding(false);
+    setNewTitle(null);
+    setKidnapsBefore(records.endings.kidnap?.count ?? 0);
     resetPlayUi();
     setPlayId((id) => id + 1);
     setScreen("play");
@@ -445,6 +454,7 @@ function App() {
         ending={ending}
         stats={stats}
         isNew={isNewEnding}
+        newTitle={newTitle}
         onRestart={startGame}
         onGallery={() => openGallery("play")}
         onTitle={goTitle}

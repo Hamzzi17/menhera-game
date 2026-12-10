@@ -209,17 +209,89 @@
   width: 110px; /* 돌아가기 버튼만큼 비워서 제목을 가운데에 둔다 */
 }
 
+/* 엔딩 수집률 */
+.gallery-rate {
+  margin: 0 auto 22px;
+  max-width: 560px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba(40, 12, 54, 0.85);
+  border: 1.5px solid rgba(255, 79, 163, 0.7);
+  box-shadow: 0 0 24px rgba(255, 79, 163, 0.25);
+}
+
+.gallery-rate-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.gallery-rate-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffd0ea;
+}
+
+.gallery-rate-num {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 12px #ff4fa3, 0 0 28px rgba(255, 79, 163, 0.6);
+}
+
+.gallery-rate-num small {
+  font-size: 0.5em;
+  margin-left: 2px;
+}
+
 .gallery-progress {
-  height: 6px;
-  margin: 0 0 18px;
+  height: 14px;
   border-radius: 999px;
   background: rgba(255, 79, 163, 0.15);
+  border: 1px solid rgba(255, 79, 163, 0.35);
   overflow: hidden;
 }
 
 .gallery-progress div {
   height: 100%;
+  border-radius: 999px;
   background: linear-gradient(90deg, #ff4fa3, #b02cff);
+  box-shadow: 0 0 12px rgba(255, 79, 163, 0.8);
+  transition: width 0.8s ease;
+}
+
+.gallery-rate-sub {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #ffb3dc;
+}
+
+/* 칭호 */
+.title-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.title-chip,
+.title-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 226, 122, 0.16);
+  border: 1px solid rgba(255, 226, 122, 0.7);
+  color: #ffe27a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.title-badge {
+  font-size: 13px;
+  animation: pulse 1.2s infinite;
 }
 
 .gallery-teaser {

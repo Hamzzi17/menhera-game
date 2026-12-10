@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ENDINGS } from "../data/endings";
+import { TITLES, titlesOf } from "../data/titles";
 
 function formatDate(iso) {
   try {
@@ -30,6 +31,9 @@ function Thumb({ ending }) {
 function Gallery({ records, onBack, onReset }) {
   const seen = ENDINGS.filter((e) => records.endings[e.id]);
   const locked = ENDINGS.filter((e) => !records.endings[e.id]);
+  const rate = Math.round((seen.length / ENDINGS.length) * 100);
+  const titleTotal = Object.values(TITLES).reduce((n, list) => n + list.length, 0);
+  const titleCount = seen.reduce((n, e) => n + titlesOf(e.id, records.endings[e.id].count).length, 0);
 
   function handleReset() {
     if (window.confirm("엔딩 도감과 플레이 기록을 모두 지울까요?\n지운 기록은 되돌릴 수 없어요.")) {
@@ -45,9 +49,20 @@ function Gallery({ records, onBack, onReset }) {
         <h1>엔딩 도감 <span>{seen.length}/{ENDINGS.length}</span></h1>
       </header>
 
-      <div className="gallery-progress" aria-hidden="true">
-        <div style={{ width: `${(seen.length / ENDINGS.length) * 100}%` }} />
-      </div>
+      {/* 수집률: 큰 숫자 + 굵은 막대로 한눈에 */}
+      <section className="gallery-rate" aria-label={`엔딩 수집률 ${rate}퍼센트`}>
+        <div className="gallery-rate-top">
+          <span className="gallery-rate-label">엔딩 수집률</span>
+          <strong className="gallery-rate-num">{rate}<small>%</small></strong>
+        </div>
+        <div className="gallery-progress" aria-hidden="true">
+          <div style={{ width: `${rate}%` }} />
+        </div>
+        <div className="gallery-rate-sub">
+          <span>엔딩 {seen.length} / {ENDINGS.length}</span>
+          <span>🏅 칭호 {titleCount} / {titleTotal}</span>
+        </div>
+      </section>
 
       {seen.length === 0 && (
         <p className="empty">아직 본 엔딩이 없어요. 소율이와의 일주일을 시작해 보세요!</p>
@@ -61,6 +76,11 @@ function Gallery({ records, onBack, onReset }) {
               <Thumb ending={ending} />
               <h3>{ending.title}</h3>
               <p>{ending.text}</p>
+              {titlesOf(ending.id, record.count).length > 0 && (
+                <div className="title-list">
+                  {titlesOf(ending.id, record.count).map((t) => <span key={t} className="title-chip">🏅 {t}</span>)}
+                </div>
+              )}
               <small>{record.count}회 달성 · 처음 {formatDate(record.firstAt)}</small>
             </div>
           );

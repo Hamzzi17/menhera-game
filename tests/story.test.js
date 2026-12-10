@@ -74,7 +74,8 @@ function explore() {
 test("start 에서 모든 사건에 도달할 수 있고, 모든 엔딩을 볼 수 있다", () => {
   const { reached, endings } = explore();
   assert.deepEqual(Object.keys(story).filter((id) => !reached.has(id)), [], "도달 불가능한 사건");
-  const missing = ENDINGS.map((e) => e.id).filter((id) => !endings.has(id));
+  // 히든 엔딩(hidden)은 선택이 아니라 달성 기록으로 열리므로 제외한다
+  const missing = ENDINGS.filter((e) => !e.hidden).map((e) => e.id).filter((id) => !endings.has(id));
   assert.deepEqual(missing, [], "도달 불가능한 엔딩");
 });
 

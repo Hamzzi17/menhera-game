@@ -44,12 +44,13 @@ const timeline = (from, gaps, texts) => {
 const ev = (chapter, bg, lines, choices, opts = {}) => ({ chapter, bg, lines, choices, ...opts });
 
 // 소율이를 서운하게 하는 선택(R): 할 때마다 strike 가 하나씩 쌓이고, 쌓인 만큼 납치·감금 엔딩으로 끌려가기 쉬워진다.
-// 다섯 번째 서운함은 거의 무조건, 그 전이라도 집착이 아주 높으면 납치 (2번째: 집착 80+, 3번째: 집착 75+).
+// 여섯 번째 서운함은 무조건, 그 전이라도 집착이 높으면 납치 (5번째: 집착 70+, 4번째: 집착 85+).
+// (예전에는 5번째·4번째·3번째였는데, 무작위로 골라도 열에 여덟은 납치로 끝나서 다른 엔딩을 보기 어려웠다)
 // 괜찮은 선택은 집착·불안을 거의 올리지 않는다. 집착이 오르는 건 소율이의 선 넘는 행동을 그대로 받아 줄 때뿐이다.
 const KIDNAP_IF = [
-  { hasFlags: ["strike5"] },
-  { hasFlags: ["strike4"], obsessionGte: 70 },
-  { hasFlags: ["strike3"], obsessionGte: 85 },
+  { hasFlags: ["strike6"] },
+  { hasFlags: ["strike5"], obsessionGte: 70 },
+  { hasFlags: ["strike4"], obsessionGte: 85 },
 ];
 const risky = (next, conds = KIDNAP_IF) => {
   const kidnap = conds.map((cond) => ({ if: cond, to: "kidnap_event" }));
