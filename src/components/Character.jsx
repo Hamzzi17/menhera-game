@@ -74,6 +74,9 @@ function Cameo({ who, expression }) {
   );
 }
 
+// 선물한 옷의 그림은 표정이 몇 개뿐이라, 비슷한 표정의 그림을 대신 쓴다
+const OUTFIT_ALIAS = { cute: "shy", lovesick: "shy", annoyed: "angry" };
+
 // 표정별 이미지 후보: public/characters/<표정>.png → public/characters/default.png
 // who: 화면에 있는 사람 (기본 소율이. "none" 이면 아무도 없는 장면)
 // outfit: 선물한 옷을 입고 있으면 그 옷의 그림을 먼저 쓴다 (data/outfits.js)
@@ -86,6 +89,7 @@ function Character({ expression = "normal", who = "soyul", outfit, seated }) {
   const candidates = [
     ...(outfit ? [
       `/characters/outfits/${outfit}/${expression}.png`,
+      ...(OUTFIT_ALIAS[expression] ? [`/characters/outfits/${outfit}/${OUTFIT_ALIAS[expression]}.png`] : []),
       ...(seated ? [`/characters/outfits/${outfit}/seated.png`] : []),
       `/characters/outfits/${outfit}/default.png`,
     ] : []),
