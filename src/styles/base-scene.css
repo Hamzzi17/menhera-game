@@ -19,6 +19,16 @@ body {
     radial-gradient(circle at 50% 0%, #3a0f3a 0%, #12061a 55%, #070309 100%);
   color: #fff;
   font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  /* 한국어는 단어(어절) 중간에서 줄을 바꾸지 않는다. 너무 긴 낱말(주소 등)만 어쩔 수 없을 때 자른다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* 제목·버튼·안내처럼 짧은 글은 줄이 바뀔 때 두 줄의 길이를 비슷하게 맞춘다.
+   (대사창은 글자가 한 자씩 나오므로 넣지 않는다: 줄이 계속 바뀌어 보인다) */
+h1, h2, h3, button, label, small,
+.title-sub, .title-note, .ending-panel p, .gallery-card p, .next-hint span, .play-title {
+  text-wrap: balance;
 }
 
 button {

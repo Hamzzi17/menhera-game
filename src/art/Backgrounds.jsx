@@ -69,19 +69,6 @@ function Stars({ seed = 3, n = 40, y1 = 300 }) {
 }
 
 // 핑크 물감이 튄 듯한 얼룩
-function Splat({ x, y, s = 1, color = "#ff3d98", opacity = 0.55 }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} fill={color} opacity={opacity}>
-      <path d="M0 -26 C 14 -30 24 -14 34 -12 C 46 -10 44 6 32 10 C 40 24 24 36 12 28 C 2 40 -14 34 -14 20 C -30 22 -34 6 -22 -2 C -32 -14 -16 -24 0 -26 Z" />
-      <circle cx="52" cy="-22" r="5" />
-      <circle cx="-48" cy="14" r="6" />
-      <circle cx="40" cy="40" r="3.5" />
-      <circle cx="-30" cy="-40" r="4" />
-      <circle cx="64" cy="8" r="2.5" />
-    </g>
-  );
-}
-
 function StringLights({ y = 40, sag = 26, n = 14, colors = ["#ff7ab8", "#ffe27a", "#9be7ff", "#d09bff"], x0 = 0, x1 = W }) {
   const d = `M ${x0} ${y} Q ${(x0 + x1) / 2} ${y + sag * 2} ${x1} ${y}`;
   return (
@@ -222,10 +209,6 @@ function Chat() {
           {words[i % words.length]}
         </text>
       ))}
-      <Splat x={130} y={110} s={1.6} />
-      <Splat x={780} y={380} s={1.9} />
-      <Splat x={700} y={90} s={0.9} opacity={0.4} />
-      <Bokeh seed={4} n={10} y0={300} />
     </g>
   );
 }
@@ -305,7 +288,6 @@ function Night() {
       <path d="M 160 40 L 120 90" stroke="#fff" strokeWidth="2" opacity="0.7" />
       <Skyline seed={13} base={430} color="#14081f" lit="#ffe08a" chance={0.3} minH={60} maxH={200} />
       <rect x="0" y="430" width={W} height="90" fill="#0c0514" />
-      <Splat x={120} y={470} s={1.3} opacity={0.35} />
       <Bokeh seed={19} n={10} y0={340} y1={500} opacity={0.28} />
     </g>
   );
@@ -384,7 +366,6 @@ function Street() {
           <circle cx={x + 3} cy="248" r="10" fill="#fff4cc" />
         </g>
       ))}
-      <Splat x={820} y={330} s={1.2} opacity={0.3} />
     </g>
   );
 }

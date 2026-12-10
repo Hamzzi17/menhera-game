@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { heart, sparkle } from "../art/shapes";
+import { sparkle } from "../art/shapes";
 
 // 한소율: public/characters/<표정>.png 일러스트를 보여 준다.
 // 표정 전용 그림이 없으면 default.png 위에 표정 효과(눈물·땀·하트 등)를 얹는다.
@@ -40,13 +40,6 @@ function ImageFx({ expression }) {
           <path d={sparkle(60, 190, 16)} />
           <path d={sparkle(344, 230, 12)} />
           <path d={sparkle(332, 110, 9)} />
-        </g>
-      )}
-      {expression === "cute" && (
-        <g fill="#ff4fa3" stroke="#fff" strokeWidth="1.6">
-          <path d={heart(58, 200, 10)} />
-          <path d={heart(346, 240, 13)} />
-          <path d={heart(336, 120, 8)} />
         </g>
       )}
       {expression === "yandere" && (

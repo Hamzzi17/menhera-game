@@ -158,9 +158,12 @@ function Gallery({ records, fromEnding, onBack, onTitle, onReset }) {
 
             return (
               <li key={play.at}>
-                <span>{ending?.title ?? play.endingId}</span>
-                <small>
-                  ❤️ {play.stats.affection} · 🌀 {play.stats.obsession} · 💔 {play.stats.anxiety} · {formatDate(play.at)}
+                <span className="play-title">{ending?.title ?? play.endingId}</span>
+                <small className="play-stats">
+                  <span>❤️ {play.stats.affection}</span>
+                  <span>🌀 {play.stats.obsession}</span>
+                  <span>💧 {play.stats.anxiety}</span>
+                  <span className="play-date">{formatDate(play.at)}</span>
                 </small>
               </li>
             );
