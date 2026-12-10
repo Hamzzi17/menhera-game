@@ -48,24 +48,59 @@ test("대사에서 쓰는 표정/인물이 올바르다", () => {
   }
 });
 
-// start 에서 가능한 모든 선택 경로를 따라가 본다 (수치·flag 까지 같은 상태는 한 번만)
-function explore() {
-  const seen = new Set();
+// 여러 플레이 성향으로 무작위 플레이를 많이 돌려 본다 (같은 결과가 나오도록 시드를 고정한 난수).
+// 모든 경로를 다 따라가는 방식은 사건이 늘수록 경우의 수가 수천만 개로 불어나서, 시뮬레이션으로 확인한다.
+function mulberry32(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const kindOf = (c) => (c.strike ? "hurt" : c.obsession > 0 ? "enable" : c.obsession < 0 ? "boundary" : "kind");
+
+// 성향: 서운한 선택을 할 확률(p)과, 나머지 선택 종류별 가중치
+const STYLES = [
+  { p: 0, kind: 1, boundary: 0.4 },
+  { p: 0, boundary: 1, kind: 0.4 },
+  { p: 0, enable: 1, kind: 0.3 },
+  { p: 0.1, kind: 1, boundary: 0.3 },
+  { p: 0.2, enable: 1, kind: 0.3 },
+  { p: 0.25, kind: 1, boundary: 1, enable: 1 },
+  { p: 0.6, kind: 1, boundary: 1, enable: 1 },
+];
+
+function explore(runsPerStyle = 4000) {
+  const rand = mulberry32(20261210);
+  const pick = (list) => list[Math.floor(rand() * list.length)];
   const reached = new Set();
   const endings = new Set();
-  const stack = [["start", INITIAL_STATS, []]];
-  while (stack.length) {
-    const [id, stats, flags] = stack.pop();
-    const key = `${id}|${stats.affection}|${stats.obsession}|${stats.anxiety}|${[...flags].sort()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    reached.add(id);
-    const e = story[id];
-    if (e.endingCheck) { endings.add(e.ending ?? getEnding(stats, flags).id); continue; }
-    for (const c of e.choices) {
-      const s = applyChoice(stats, c);
-      const f = applyFlag(flags, c);
-      stack.push([resolveNext(c.next, s, f), s, f]);
+
+  for (const w of STYLES) {
+    for (let i = 0; i < runsPerStyle; i++) {
+      let id = "start", stats = INITIAL_STATS, flags = [];
+      for (;;) {
+        reached.add(id);
+        const e = story[id];
+        if (e.endingCheck) { endings.add(e.ending ?? getEnding(stats, flags).id); break; }
+
+        const byKind = {};
+        for (const c of e.choices) (byKind[kindOf(c)] ??= []).push(c);
+        const kinds = byKind.hurt && rand() < w.p ? ["hurt"] : Object.keys(byKind).filter((k) => k !== "hurt");
+        const weights = kinds.map((k) => w[k] ?? 0.05);
+        let r = rand() * weights.reduce((a, b) => a + b, 0);
+        let k = 0;
+        while (k < kinds.length - 1 && r > weights[k]) { r -= weights[k]; k++; }
+        let c = pick(byKind[kinds[k]] ?? e.choices);
+        // 사진 선택지면 고를 수 있는 사진 결과 중 하나
+        if (c.photo) c = pick(Object.values(c.photo));
+
+        stats = applyChoice(stats, c);
+        flags = applyFlag(flags, c);
+        id = resolveNext(c.next, stats, flags);
+      }
     }
   }
   return { reached, endings };

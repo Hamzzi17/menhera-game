@@ -23,7 +23,7 @@ export function MessageList({ threads, unread, onOpen, onBack }) {
             <span className="avatar" style={{ background: contact.color }}>{contact.initial}</span>
             <span className="row-main">
               <b>{contact.name}</b>
-              <small>{last?.text ?? ""}</small>
+              <small>{last?.photo ? (last.who === "me" ? "사진을 보냈습니다." : "사진") : (last?.text ?? "")}</small>
             </span>
             {unread[id] > 0 && <span className="dot" />}
           </button>

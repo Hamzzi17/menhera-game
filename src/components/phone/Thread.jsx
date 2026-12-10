@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CONTACTS } from "../../data/contacts.js";
 import { formatTime } from "../../lib/clock.js";
 import { TIMING } from "../../config.js";
+import { PhotoImage } from "./Photos";
 
 // 메시지 스레드 (카톡/iMessage 형태의 대화 화면)
 
@@ -24,8 +25,10 @@ function Bubble({ item, fresh, showTime }) {
   return (
     <div className={`msg-row ${mine ? "me" : "them"}`}>
       {mine && time}
-      <div className={`msg ${mine ? "me" : "them"}`}>
-        {typing ? <span className="typing"><i /><i /><i /></span> : item.text}
+      <div className={`msg ${mine ? "me" : "them"}${item.photo && !typing ? " photo" : ""}`}>
+        {typing
+          ? <span className="typing"><i /><i /><i /></span>
+          : item.photo ? <PhotoImage id={item.photo} /> : item.text}
       </div>
       {!mine && time}
     </div>
@@ -48,7 +51,8 @@ function useStickToBottom(bodyRef, innerRef) {
   }, [bodyRef, innerRef]);
 }
 
-function Thread({ contactId, items, freshIndex = -1, date, onBack, onTap }) {
+// onAttach 가 있으면 입력창 왼쪽 + 버튼으로 사진을 보낼 수 있다
+function Thread({ contactId, items, freshIndex = -1, date, onBack, onTap, onAttach }) {
   const contact = CONTACTS[contactId] ?? CONTACTS.soyul;
   const bodyRef = useRef(null);
   const innerRef = useRef(null);
@@ -96,8 +100,10 @@ function Thread({ contactId, items, freshIndex = -1, date, onBack, onTap }) {
       </div>
 
       <div className="thread-input">
-        <span className="plus">+</span>
-        <span className="field">iMessage</span>
+        {onAttach
+          ? <button className="plus on" onClick={(e) => { e.stopPropagation(); onAttach(); }} aria-label="사진 보내기">+</button>
+          : <span className="plus">+</span>}
+        <span className="field">{onAttach ? "+ 를 눌러 사진 보내기" : "iMessage"}</span>
       </div>
     </div>
   );

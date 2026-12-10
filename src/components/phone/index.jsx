@@ -7,13 +7,15 @@ import Home from "./Home";
 import CallScreen from "./CallScreen";
 import { MessageList, CallLog } from "./Lists";
 import { NotesList, NoteDetail } from "./Notes";
+import { PhotosApp, PhotoPicker } from "./Photos";
 
 // 게임에서 쓰는 네 가지 폰. 모두 같은 틀(PhoneFrame) 위에 서로 다른 화면을 올린다.
 //
 //   ChatPhone    채팅 사건: 메시지 스레드가 열려 있고 대화가 말풍선으로 도착한다
 //   CallPhone    전화 사건: 수신 화면 → 통화 화면(자막). 거절하면 잠금 화면으로 돌아간다
 //   NotifyPhone  일반 장면에서 알림이 오면 잠금 화면 위에 알림이 뜬다
-//   BrowsePhone  플레이어가 직접 연 폰: 홈 → 메시지 / 전화 / 메모
+//   BrowsePhone  플레이어가 직접 연 폰: 홈 → 메시지 / 전화 / 메모 / 사진
+//                initial 이 "pick" 이면 사진 고르기 화면으로 바로 연다 (소율이가 사진을 보내 달라고 할 때)
 
 export function ChatPhone({ clock, items, freshIndex, onTap }) {
   return (
@@ -58,8 +60,14 @@ export function CallPhone({ clock, phase, canDecline, ringKey, onAccept, onDecli
   return <PhoneFrame layer="call" time={clock.time} light>{screen}</PhoneFrame>;
 }
 
-export function BrowsePhone({ clock, initial, threads, unread, calls, onReadThread, onReadCalls, onClose }) {
-  // 어느 앱을 보고 있는지: home | messages | thread:<id> | calls | notes | note
+// photos: 사진첩에 보이는 사진들
+// onSendPhoto(id): 소율이 대화방에서 사진을 보낼 수 있을 때만 준다 (카톡·전화 장면 중에는 없음)
+// onPick(id) / onCancelPick: 사진 고르기 화면으로 열었을 때
+export function BrowsePhone({
+  clock, initial, threads, unread, calls, photos,
+  onReadThread, onReadCalls, onSendPhoto, onPick, onCancelPick, onClose,
+}) {
+  // 어느 앱을 보고 있는지: home | messages | thread:<id> | calls | notes | note | photos | pick | attach
   const [app, setApp] = useState(initial ?? "home");
 
   const unreadTotal = Object.values(unread).reduce((a, b) => a + b, 0);
@@ -68,7 +76,21 @@ export function BrowsePhone({ clock, initial, threads, unread, calls, onReadThre
   let screen;
   let light = false;
 
-  if (app === "messages") {
+  if (app === "pick") {
+    // 소율이의 요청으로 연 사진 고르기: 고르면 바로 그 사진을 보낸다
+    screen = <PhotoPicker photos={photos} onSend={onPick} onCancel={onCancelPick} />;
+  } else if (app === "attach") {
+    screen = (
+      <PhotoPicker
+        photos={photos}
+        title="소율이에게 보내기"
+        onSend={(id) => { onSendPhoto(id); setApp("thread:soyul"); }}
+        onCancel={() => setApp("thread:soyul")}
+      />
+    );
+  } else if (app === "photos") {
+    screen = <PhotosApp photos={photos} onBack={() => setApp("home")} />;
+  } else if (app === "messages") {
     screen = (
       <MessageList
         threads={threads}
@@ -79,7 +101,14 @@ export function BrowsePhone({ clock, initial, threads, unread, calls, onReadThre
     );
   } else if (app.startsWith("thread:")) {
     const id = app.slice("thread:".length);
-    screen = <Thread contactId={id} items={threads[id] ?? []} onBack={() => setApp("messages")} />;
+    screen = (
+      <Thread
+        contactId={id}
+        items={threads[id] ?? []}
+        onBack={() => setApp("messages")}
+        onAttach={id === "soyul" && onSendPhoto ? () => setApp("attach") : undefined}
+      />
+    );
   } else if (app === "calls") {
     screen = <CallLog calls={calls} onBack={() => setApp("home")} />;
   } else if (app === "notes") {
@@ -99,7 +128,13 @@ export function BrowsePhone({ clock, initial, threads, unread, calls, onReadThre
   }
 
   return (
-    <PhoneFrame layer="browse" time={clock.time} light={light} onBackdropClick={onClose} onClose={onClose}>
+    <PhoneFrame
+      layer="browse"
+      time={clock.time}
+      light={light}
+      onBackdropClick={app === "pick" ? onCancelPick : onClose}
+      onClose={app === "pick" ? onCancelPick : onClose}
+    >
       {screen}
     </PhoneFrame>
   );

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import story from "./data/story.js";
 import { endingById, getEnding } from "./data/endings.js";
 import { ADDICTED_AFTER, newTitleAt } from "./data/titles.js";
+import { SENT_FLAG, photoById, photosAt } from "./data/photos.js";
 import { CONTACTS } from "./data/contacts.js";
 
 import {
@@ -93,7 +94,8 @@ function App() {
   const [lineIndex, setLineIndex] = useState(0);            // 지금 사건에서 몇 번째 대사인지
   const [dialogueFinished, setDialogueFinished] = useState(false); // 대사를 다 봤으면 선택지를 띄운다
   const [reaction, setReaction] = useState(null);           // AI 반응 대사 { loading, text, expression, nextId, chat }
-  const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장
+  const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장 (글자, 또는 { text, photo })
+  const [pendingPick, setPendingPick] = useState(null);     // 사진 선택지를 눌러 사진을 고르는 중 { choice, index }
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
   const [newTitle, setNewTitle] = useState(null);       // 이번 판으로 받은 칭호
@@ -249,6 +251,7 @@ function App() {
     setReaction(null);
     setIsNewEnding(false);
     setNewTitle(null);
+    setPendingPick(null);
     setKidnapsBefore(records.endings.kidnap?.count ?? 0);
     resetPlayUi();
     setPlayId((id) => id + 1);
@@ -277,6 +280,13 @@ function App() {
   // ---------- 선택지 ----------
 
   function handleChoice(choice, index) {
+    // 사진을 보내는 선택지: 폰의 사진 고르기를 먼저 연다 (고르면 pickPhoto 에서 이어진다)
+    if (choice.photo) {
+      setPendingPick({ choice, index });
+      phone.open("pick");
+      return;
+    }
+
     const newStats = applyChoice(stats, choice);
     const newFlags = applyFlag(flags, choice);
     const nextId = resolveNext(choice.next, newStats, newFlags);
@@ -313,10 +323,10 @@ function App() {
 
   // 채팅: 내 답장이 말풍선으로 나가고, 대화 기록에 남는다
   function replyInChat({ choice, nextId, ticket, askAI }) {
-    const items = [
-      ...lines.flatMap((l) => itemsOf(l, stats)),
-      { who: "me", text: choice.text },
-    ];
+    const mine = { who: "me", text: choice.text, ...(choice.photoId ? { photo: choice.photoId } : {}) };
+    const items = [...lines.flatMap((l) => itemsOf(l, stats)), mine];
+    // AI 가 답하지 못할 때(또는 AI 를 끈 상태) 쓰는 소율이의 정해 둔 답장 (사진 선택지)
+    const fixed = choice.reply ? { who: "soyul", text: choice.reply } : null;
 
     const commit = (extra) => {
       if (requestRef.current !== ticket) return;
@@ -329,10 +339,17 @@ function App() {
       goTo(nextId);
     };
 
-    setSending(choice.text);
+    setSending(choice.photoId ? { text: choice.text, photo: choice.photoId } : choice.text);
+
+    // 정해 둔 답장을 잠깐 보여 준 뒤 다음으로
+    const showFixed = () => {
+      if (requestRef.current !== ticket) return;
+      setReaction({ chat: true, loading: false, text: fixed.text, nextId });
+      setTimeout(() => commit(fixed), TIMING.aiReplyShowMs);
+    };
 
     if (!aiMode) {
-      setTimeout(() => commit(), TIMING.chatSendMs);
+      setTimeout(() => (fixed ? showFixed() : commit()), TIMING.chatSendMs);
       return;
     }
 
@@ -340,7 +357,8 @@ function App() {
       if (requestRef.current !== ticket) return;
 
       if (!result) {
-        commit();
+        if (fixed) showFixed();
+        else commit();
         return;
       }
 
@@ -381,6 +399,53 @@ function App() {
         goTo(nextId);
       }
     });
+  }
+
+  // 사진 선택지에서 사진을 골랐다: 고른 사진에 맞는 결과로 선택을 이어 간다
+  function pickPhoto(id) {
+    if (!pendingPick) return;
+    const { choice, index } = pendingPick;
+    const result = choice.photo[id] ?? choice.photo.other;
+    setPendingPick(null);
+    phone.close();
+    handleChoice({ ...result, photoId: id }, index);
+  }
+
+  function cancelPick() {
+    setPendingPick(null);
+    phone.close();
+  }
+
+  // 폰에서 아무 때나 소율이에게 사진을 보낸다 (카톡·전화 장면이 아닐 때)
+  function sendPhoto(id) {
+    const photo = photoById(id);
+    if (!photo) return;
+    const at = { time: clock.time, date: clock.date };
+    phone.addSoyulMessages([{ who: "me", text: photo.title, photo: id, ...at }]);
+
+    // 히든 루트: 보내면 안 되는 사진
+    if (photo.hidden) {
+      requestRef.current += 1;
+      phone.close();
+      setReaction(null);
+      setHistory((prev) => [...prev, { event: currentId, index: -1, text: `(사진 「${photo.title}」을 보냈다)` }]);
+      setDialogueFinished(false);
+      goTo(photo.event);
+      return;
+    }
+
+    const sentBefore = flags.includes(SENT_FLAG(id));
+    const text = sentBefore ? "ㅋㅋ 이 사진 아까 보내 줬잖아~ 오빠 사진 보내는 거 재밌어?" : photo.reply;
+    setTimeout(() => phone.addSoyulMessages([{ who: "soyul", text, ...at }]), TIMING.chatSendMs);
+
+    if (sentBefore) return;
+    setFlags((prev) => [...prev, SENT_FLAG(id)]);
+    const delta = photo.delta ?? {};
+    if (Object.keys(delta).length) {
+      const next = applyChoice(stats, { affection: 0, obsession: 0, anxiety: 0, ...delta });
+      showGauge(stats, next);
+      setStats(next);
+    }
   }
 
   function finishReaction() {
@@ -442,7 +507,9 @@ function App() {
     return (
       <Gallery
         records={records}
+        fromEnding={galleryFrom === "play"}
         onBack={galleryFrom === "play" ? () => setScreen("play") : goTitle}
+        onTitle={goTitle}
         onReset={() => setRecords((prev) => resetRecords(prev))}
       />
     );
@@ -497,6 +564,19 @@ function App() {
 
   const banner = phone.banner;
 
+  // 사진첩: 지금까지 지나온 사건에 따라 사진이 늘어난다
+  const visited = new Set([...history.map((h) => h.event), currentId]);
+  const photos = photosAt(visited);
+  // 아무 때나 사진을 보낼 수 있는 때: 카톡·전화 장면이 아니고, 답장을 기다리는 중이 아닐 때
+  const canSendPhoto = !withPhone && !reaction && !sending && !ending;
+
+  // 소율이가 보내 달라고 한 사진 (대사의 askPhoto). 보낼 때까지 폰 버튼 옆에 안내를 띄운다
+  const asked = [
+    ...history.flatMap((h) => getLines(story[h.event], stats, flags)),
+    ...lines.slice(0, lineNo + 1),
+  ].map((l) => l.askPhoto).filter(Boolean);
+  const photoAsk = asked.find((id) => !flags.includes(SENT_FLAG(id)) && photos.some((p) => p.id === id)) ?? null;
+
   // 폰을 열었을 때의 소율이 대화방: 카톡 장면 중이면 지금 주고받는 중인 메시지까지 보여 준다
   // (지금 장면의 메시지는 장면이 끝나야 대화 기록에 저장되므로, 화면에 보이는 대화로 오늘 부분을 바꿔 끼운다)
   const browseThreads = chat
@@ -505,7 +585,7 @@ function App() {
 
   // 폰 버튼을 한 번도 안 눌러 봤으면 옆에 말풍선으로 알려 준다
   function openPhone() {
-    phone.open("home");
+    phone.open(photoAsk && canSendPhoto ? "thread:soyul" : "home");
     if (phoneTip) {
       setPhoneTip(false);
       try { localStorage.setItem(PHONE_TIP_KEY, "1"); } catch { /* 저장 못 해도 괜찮다 */ }
@@ -522,7 +602,7 @@ function App() {
         onMenu={() => setMenuOpen(true)}
         // 폰은 언제든 열 수 있다. 다만 카톡 폭주가 쏟아지는 동안에는 닫아 둔다
         phoneDisabled={stormOn}
-        phoneTip={phoneTip}
+        phoneTip={photoAsk ? "📷 폰을 열어 소율이에게 사진을 보내 주세요" : phoneTip}
       />
 
       <Scene
@@ -558,8 +638,12 @@ function App() {
             threads={browseThreads}
             unread={phone.unread}
             calls={phone.calls}
+            photos={photos}
             onReadThread={phone.markThreadRead}
             onReadCalls={phone.markCallsSeen}
+            onSendPhoto={canSendPhoto ? sendPhoto : undefined}
+            onPick={pickPhoto}
+            onCancelPick={cancelPick}
             onClose={phone.close}
           />
         )}

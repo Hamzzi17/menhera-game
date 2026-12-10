@@ -23,8 +23,11 @@ export function SoundToggle() {
 export function HudButtons({ unread, onPhone, onMenu, phoneDisabled, phoneTip }) {
   return (
     <div className="hud-buttons">
+      {/* phoneTip: true 면 기본 안내, 글자면 그 안내 (예: 사진을 보내 달라는 요청) */}
       {phoneTip && !phoneDisabled && (
-        <button className="hud-tip" onClick={onPhone}>📱 폰을 눌러 카톡·통화 기록을 확인할 수 있어요</button>
+        <button className="hud-tip" onClick={onPhone}>
+          {typeof phoneTip === "string" ? phoneTip : "📱 폰을 눌러 카톡·통화 기록을 확인할 수 있어요"}
+        </button>
       )}
       <SoundToggle />
       <button className="hud-btn" onClick={onPhone} disabled={phoneDisabled} aria-label="휴대폰">

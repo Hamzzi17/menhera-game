@@ -28,7 +28,8 @@ function Thumb({ ending }) {
   );
 }
 
-function Gallery({ records, onBack, onReset }) {
+// fromEnding: 엔딩 화면에서 열었으면 위쪽 버튼은 엔딩으로, 맨 아래에는 타이틀로 가는 버튼도 함께 둔다
+function Gallery({ records, fromEnding, onBack, onTitle, onReset }) {
   const seen = ENDINGS.filter((e) => records.endings[e.id]);
   const locked = ENDINGS.filter((e) => !records.endings[e.id]);
   const rate = Math.round((seen.length / ENDINGS.length) * 100);
@@ -45,7 +46,7 @@ function Gallery({ records, onBack, onReset }) {
     <div className="game gallery">
 
       <header className="gallery-header">
-        <button className="restart" onClick={onBack}>← 돌아가기</button>
+        <button className="restart" onClick={onBack}>{fromEnding ? "← 엔딩으로" : "← 타이틀로"}</button>
         <h1>엔딩 도감 <span>{seen.length}/{ENDINGS.length}</span></h1>
       </header>
 
@@ -126,7 +127,8 @@ function Gallery({ records, onBack, onReset }) {
       )}
 
       <div className="gallery-actions">
-        <button className="restart" onClick={onBack}>돌아가기</button>
+        <button className="restart" onClick={onBack}>{fromEnding ? "엔딩으로 돌아가기" : "타이틀로 돌아가기"}</button>
+        {fromEnding && <button className="ghost" onClick={onTitle}>타이틀로</button>}
       </div>
 
       <div className="gallery-danger">

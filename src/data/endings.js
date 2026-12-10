@@ -20,6 +20,15 @@ export const ENDINGS = [
     hint: "같은 결말을 아주 여러 번 맞이한다면…?",
   },
   {
+    // 히든 엔딩: 사진첩 맨 아래의 옛 사진을 소율이에게 보내면 (story 의 erased_event)
+    id: "erased",
+    forced: true,
+    hidden: true,
+    title: "🗑️ Hidden Ending: 지워진 사진첩",
+    text: "내 사진첩에는 이제 소율이 사진만 남아 있다. 지운 기억은 없는데, 지워진 것들이 있다. 소율이는 매일 밤 내 폰을 확인하고 다정하게 말한다. '오빠 사진첩, 이제 예쁘다~'",
+    hint: "보내면 안 되는 사진도 있다…?",
+  },
+  {
     id: "friends",
     when: { affectionGte: 50, obsessionLte: 10, anxietyLte: 35 },
     title: "🌿 Ending: 적당한 거리",
@@ -117,6 +126,7 @@ export const endingById = (id) => ENDINGS.find((e) => e.id === id);
 export const ENDING_LOOK = {
   kidnap:      { bg: "darkroom",   face: "lovesick", blackout: true },
   addicted:    { bg: "darkroom",   face: "happy" },
+  erased:      { bg: "night",      face: "yandere" },
   true:        { bg: "festival",   face: "happy" },
   promise:     { bg: "photo",      face: "cute" },
   captive:     { bg: "room",       face: "yandere" },

@@ -49,7 +49,7 @@ export function buildChatItems({ lines, lineNo, stats, storm, sending, reaction,
   });
 
   const tail = [...live];
-  if (sending) tail.push({ who: "me", text: sending });
+  if (sending) tail.push(typeof sending === "string" ? { who: "me", text: sending } : { who: "me", ...sending });
   if (reaction?.chat && !reaction.loading) tail.push({ who: "soyul", text: reaction.text });
 
   // 날짜가 바뀌면 전날 대화는 보이지 않고, 오늘 대화부터 보인다
