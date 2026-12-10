@@ -14,8 +14,8 @@ const COLS = 7;
 const ROWS = 8;
 const MAX = COLS * ROWS;
 
-// texts: 이 장면의 폭주 문구 목록 (없으면 기본 "오빠 어디야?" 위주)
-function BubbleStorm({ texts }) {
+// texts: 이 장면의 폭주 문구 목록 (없으면 기본 "오빠 어디야?" 위주), unread: 실제로 쌓인 메시지 수
+function BubbleStorm({ texts, unread }) {
   const pool = texts?.length ? texts : TEXTS;
   const [count, setCount] = useState(1);
 
@@ -68,7 +68,7 @@ function BubbleStorm({ texts }) {
           {b.text}
         </span>
       ))}
-      <div className="storm-badge">안 읽음 {count >= MAX ? "99+" : count}</div>
+      <div className="storm-badge">안 읽음 {unread ?? count}</div>
     </div>
   );
 }

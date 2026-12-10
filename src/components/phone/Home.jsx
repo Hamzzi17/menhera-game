@@ -15,7 +15,8 @@ const APPS = [
 
 const DOCK_COUNT = 4;
 
-const capBadge = (n) => (n >= 99 ? "99+" : String(n));
+// 온 메시지 수를 그대로 보여 준다 (너무 크면 999+)
+const capBadge = (n) => (n > 999 ? "999+" : String(n));
 
 function AppIcon({ icon, color, badge }) {
   return (

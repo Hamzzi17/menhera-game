@@ -32,7 +32,7 @@ export function HudButtons({ unread, onPhone, onMenu, phoneDisabled, phoneTip })
       <SoundToggle />
       <button className="hud-btn" onClick={onPhone} disabled={phoneDisabled} aria-label="휴대폰">
         📱
-        {unread > 0 && <b className="badge">{unread >= 99 ? "99+" : unread}</b>}
+        {unread > 0 && <b className="badge">{unread > 999 ? "999+" : unread}</b>}
       </button>
       <button className="hud-btn" onClick={onMenu} aria-label="메뉴">☰</button>
     </div>

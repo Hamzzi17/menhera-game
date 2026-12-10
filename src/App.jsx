@@ -100,6 +100,7 @@ function App() {
   const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장 (글자, 또는 { text, photo })
   const [pendingPick, setPendingPick] = useState(null);     // 사진 선택지를 눌러 사진을 고르는 중 { choice, index }
   const [delivered, setDelivered] = useState([]);           // 이번 판에 받은 지연 씨·하윤이 등의 메시지 id (data/texts.js)
+  const [giftTipSeen, setGiftTipSeen] = useState(false);  // 「옷을 선물할 수 있어요」 안내를 보고 폰을 열었는지
   const [later, setLater] = useState([]);                   // 마주 보고 있을 때 보낸 사진·선물에 대한 소율이의 답장 (헤어진 뒤에 온다)
   const [gifted, setGifted] = useState([]);                 // 이번 판에 소율이에게 선물한 옷 id
   const [outfit, setOutfit] = useState(null);               // 입어 달라고 한 옷 { id, since: 그때까지 지나온 사건 수, date: 선물한 날 }
@@ -165,7 +166,10 @@ function App() {
   const introLines = !intro ? []
     : inPerson ? [{ s: "나레이션", t: intro.note }, { s: "한소율", e: intro.line[0], t: intro.line[1] }]
     : [{ s: "한소율", e: intro.chat[0], t: intro.chat[1] }];
-  const lines = introLines.length ? [baseLines[0], ...introLines, ...baseLines.slice(1)].filter(Boolean) : baseLines;
+  const introAt = inPerson ? baseLines.findIndex((l) => l.s === "한소율") + 1 : 1;
+  const lines = introLines.length && introAt > 0
+    ? [...baseLines.slice(0, introAt), ...introLines, ...baseLines.slice(introAt)]
+    : baseLines;
   // 조건(if)이 맞는 선택지만 보여 준다 (고른 선택지의 번호는 원래 목록의 번호)
   const shownChoices = (current.choices ?? [])
     .map((choice, index) => ({ choice, index }))
@@ -231,7 +235,7 @@ function App() {
     on: stormOn,
     stormKey: `${playId}-${currentId}-${lineNo}`,
     total: stormTotal,
-    onCover: () => phone.setSoyulUnread(99),
+    onCover: () => phone.setSoyulUnread(stormTotal),
     onFinish: advanceLine,
   });
 
@@ -356,6 +360,7 @@ function App() {
     setGifted([]);
     setOutfit(null);
     setLater([]);
+    setGiftTipSeen(false);
     setKidnapsBefore(records.endings.kidnap?.count ?? 0);
     resetPlayUi();
     setPlayId((id) => id + 1);
@@ -587,6 +592,7 @@ function App() {
 
     if (!first) return;
     setGifted((prev) => [...prev, id]);
+    setFlags((prev) => (prev.includes("gifted") ? prev : [...prev, "gifted"]));
     setRecords((prev) => recordOutfit(prev, id));
     const next = applyChoice(stats, { affection: 0, obsession: 0, anxiety: 0, ...item.delta });
     showGauge(stats, next);
@@ -737,10 +743,14 @@ function App() {
   // 답장을 기다리는 메시지가 아직 안 읽은 채로 있으면 폰 버튼 옆에 알려 준다
   const waiting = Object.keys(pending).find((id) => pending[id] && phone.unread[id] > 0) ?? null;
 
+  // 소율이에게 옷을 골라 주기로 했으면, 선물할 때까지(또는 폰을 열어 볼 때까지) 폰 버튼 옆에 알려 준다
+  const giftTip = flags.includes("gift_hint") && !gifted.length && !giftTipSeen && canSendPhoto;
+
   // 폰 버튼을 한 번도 안 눌러 봤으면 옆에 말풍선으로 알려 준다
   function openPhone() {
     if (photoAsk && canSendPhoto) phone.open("thread:soyul");
     else if (waiting) { phone.markThreadRead(waiting); phone.open(`thread:${waiting}`); }
+    else if (giftTip) { setGiftTipSeen(true); phone.open("gift"); }
     else phone.open("home");
     if (phoneTip) {
       setPhoneTip(false);
@@ -767,6 +777,7 @@ function App() {
         phoneTip={
           photoAsk ? "📷 폰을 열어 소율이에게 사진을 보내 주세요"
           : waiting ? `💬 ${CONTACTS[waiting].name}에게서 메시지가 왔어요`
+          : giftTip ? "🎁 소율이에게 옷을 선물할 수 있어요"
           : phoneTip
         }
       />
@@ -866,7 +877,7 @@ function App() {
       )}
 
       {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
-      {storm.cover && <BubbleStorm texts={curLine?.cover ?? curLine?.storm} />}
+      {storm.cover && <BubbleStorm texts={curLine?.cover ?? curLine?.storm} unread={stormTotal} />}
       {stormOn && (
         <button className="storm-skip" onClick={storm.skip} aria-label="건너뛰기">SKIP ▸</button>
       )}

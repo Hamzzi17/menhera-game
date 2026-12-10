@@ -171,7 +171,7 @@ const story = {
     N("다음날, 나는 급하게 회의에 들어가느라 휴대폰을 가방에 넣어 두었다."),
     // 폰에 메시지가 하나씩 쌓이다가(storm), 마지막엔 cover 문구가 화면 전체를 뒤덮는다 (App.jsx 의 storm 처리)
     S("yandere", "오빠 어디야?", { fx: "storm", storm: WHERE_TIMED, cover: WHERE_COVER }),
-    N("회의가 끝나고 꺼낸 휴대폰에는 '안 읽음 99+'가 떠 있었다."),
+    N("회의가 끝나고 꺼낸 휴대폰에는 소율이의 안 읽은 카톡이 잔뜩 쌓여 있었다."),
   ], [
     C("미안, 회의 중이라 폰을 못 봤어. 지금 확인했어!", "unread_call_event", 5, 0, -5),
     R("답장이 좀 늦었다고 이렇게 연달아 보내면 어떡해...", risky("unread_call_event"), -10, 5, 15),
@@ -298,12 +298,16 @@ const story = {
   // =========================================================
 
   weekend_plan: ev("SAT · 토요일 데이트", "plaza", [
-    N("토요일 오후 2시, 약속 장소인 지하철역 앞. 소율이는 핑크색 블라우스에 검은 점퍼스커트를 입고 있었다. 평소와 달리 머리도 곱게 묶었다.", { if: { lacksFlags: ["wearing:knit"] } }),
-    S("shy", "오, 오늘 어때? 오빠 보려고 어제 새벽까지 옷 골랐어.", { if: { lacksFlags: ["wearing:knit"] } }),
+    N("토요일 오후 2시, 약속 장소인 지하철역 앞. 소율이는 핑크색 블라우스에 검은 점퍼스커트를 입고 있었다. 평소와 달리 머리도 곱게 묶었다.", { if: { lacksFlags: ["wearing:knit", "peek"] } }),
+    S("shy", "오, 오늘 어때? 오빠 보려고 어제 새벽까지 옷 골랐어.", { if: { lacksFlags: ["wearing:knit", "peek"] } }),
+    // 약속 장소에서 소율이가 내 폰을 본 뒤(peek_event): 이미 만나 있으니 만나는 장면 없이 이어 간다
+    N("소율이에게서 휴대폰을 돌려받고, 우리는 역 앞 광장으로 걸어 나왔다.", { if: { hasFlags: ["peek"] } }),
+    S("shy", "...그리고 오빠가 사 준 옷 입고 온 건 봤어? 오늘 보여 주려고 기다렸단 말이야.", { if: { hasFlags: ["peek", "wearing:knit"] } }),
     // 데이트 전에 니트 세트를 선물했으면 그 옷을 입고 온다 (wearing:<옷 id> 는 App 이 붙여 주는 표시)
-    N("토요일 오후 2시, 약속 장소인 지하철역 앞. 소율이는 내가 선물한 크림색 니트에 연분홍 플리츠 스커트를 입고 있었다.", { if: { hasFlags: ["wearing:knit"] } }),
-    S("shy", "오빠가 준 옷 입고 왔어! 어때? 거울 앞에서 백 번은 돌아봤어.", { if: { hasFlags: ["wearing:knit"] } }),
-    S("happy", "그래서 오늘 어디 갈 거야? 오빠가 정해줘도 돼!", { if: { lacksFlags: ["soyul_pick"] } }),
+    N("토요일 오후 2시, 약속 장소인 지하철역 앞. 소율이는 내가 선물한 크림색 니트에 연분홍 플리츠 스커트를 입고 있었다.", { if: { hasFlags: ["wearing:knit"], lacksFlags: ["peek"] } }),
+    S("shy", "오빠가 준 옷 입고 왔어! 어때? 거울 앞에서 백 번은 돌아봤어.", { if: { hasFlags: ["wearing:knit"], lacksFlags: ["peek"] } }),
+    S("happy", "그래서 오늘 어디 갈 거야? 오빠가 정해줘도 돼!", { if: { lacksFlags: ["soyul_pick", "peek"] } }),
+    S("normal", "...아무튼! 오늘은 데이트니까 기분 풀래. 어디 갈 거야? 오빠가 정해 줘.", { if: { hasFlags: ["peek"], lacksFlags: ["soyul_pick"] } }),
     S("happy", "오늘 고양이 카페 가기로 했지? 아침부터 엄청 기대했어! ...근데 오빠가 딴 데 가고 싶으면 말해 줘.", { if: { hasFlags: ["soyul_pick"] } }),
   ], [
     C("🐱 고양이 카페에 가자.", "cafe_event", 4, 0, -3),
@@ -407,13 +411,14 @@ const story = {
 
   // ---- 데이트 끝 ----
   date_end: ev("SAT · 밤", "home", [
-    N("소율이네 집 앞. 가로등 아래에서 소율이의 걸음이 느려졌다."),
-    S("shy", "벌써 다 왔네... 오늘 진짜 좋았어. 근데 있잖아, 아직 들어가기 싫어."),
+    N("소율이네 집 앞. 가로등 아래에서 소율이의 걸음이 느려졌다.", { if: { lacksFlags: ["outfit_asked"] } }),
+    S("shy", "벌써 다 왔네... 오늘 진짜 좋았어. 근데 있잖아, 아직 들어가기 싫어.", { if: { lacksFlags: ["outfit_asked"] } }),
     // 데이트 전에 옷을 선물했으면
     S("happy", "오빠가 사 준 옷 입고 다니니까 오늘 하루 종일 기분 좋았어. 다들 나만 보는 것 같았다니까?", { if: { hasFlags: ["wearing"] } }),
-    // 아직 옷을 선물한 적이 없으면: 소율이가 먼저 묻는다 (폰의 「선물하기」 앱으로 이어진다)
-    S("shy", "그리고... 나 맨날 비슷한 옷만 입잖아. 오빠한테 더 잘 보이고 싶은데, 오빠는 내가 어떤 옷 입어 줬으면 좋겠어?", { if: { lacksFlags: ["gifted"] } }),
-    N("대답을 기다리는 눈치였다. 문득 휴대폰의 「선물하기」 기능이 떠올랐다.", { if: { lacksFlags: ["gifted"] } }),
+    // 옷 이야기(outfit_ask_event)를 하고 왔으면
+    N("문득 휴대폰의 「선물하기」 기능이 떠올랐다.", { if: { hasFlags: ["gift_hint"] } }),
+    S("happy", "오빠가 골라 주는 옷이라니... 벌써 설레. 근데 있잖아, 그래서 아직 들어가기 싫어.", { if: { hasFlags: ["gift_hint"] } }),
+    S("shy", "...오빠는 진짜 말을 예쁘게 해. 그래서 더 들어가기 싫어졌잖아.", { if: { hasFlags: ["outfit_asked"], lacksFlags: ["gift_hint"] } }),
   ], [
     {
       ...C("\"10분만 더 얘기하다 들어가자.\"", "photo_event", 4, 0, -4),
@@ -421,7 +426,21 @@ const story = {
     },
     C("\"들어가서 씻고 톡해. 푹 자고.\"", "photo_event", 2, -5, -2),
     R("\"나도 피곤해서... 오늘은 들어가자.\"", risky("photo_event"), -8, 5, 10),
-  ], { clock: "12월 6일 토요일|23:02" }),
+  ], {
+    clock: "12월 6일 토요일|23:02",
+    // 아직 옷을 선물한 적이 없으면 헤어지기 전에 소율이가 옷 이야기를 꺼낸다
+    detour: [{ if: { lacksFlags: ["gifted", "outfit_asked"] }, to: "outfit_ask_event" }],
+  }),
+
+  // 데이트 끝, 헤어지기 전: 소율이가 옷 이야기를 꺼낸다 (엔딩에는 영향 없이 호감만 조금 오른다)
+  outfit_ask_event: ev("SAT · 밤", "home", [
+    N("소율이네 집 앞. 가로등 아래에서 소율이의 걸음이 느려졌다."),
+    S("shy", "벌써 다 왔네... 오늘 진짜 좋았어."),
+    S("shy", "있잖아... 나 맨날 비슷한 옷만 입잖아. 오빠한테 더 잘 보이고 싶은데, 오빠는 내가 어떤 옷 입어 줬으면 좋겠어?"),
+  ], [
+    H(C("\"내가 좋아하는 스타일로 골라서 선물해 줄게.\"", "date_end", 3, 0, 0), { flags: ["outfit_asked", "gift_hint"] }),
+    H(C("\"나는 네가 뭘 입든 다 좋아ㅋㅋ 지금 옷도 잘 어울려!\"", "date_end", 3, 0, 0), { flags: ["outfit_asked"] }),
+  ], { clock: "12월 6일 토요일|22:58", noAi: true }),
 
 
   // 영화관에 갔으면: 집에 들어간 뒤 소율이가 카톡으로 그때 찍은 사진을 보내 달라고 한다 (photo_event 의 detour)
@@ -521,7 +540,7 @@ const story = {
       C("고마워. 가방에 달고 다닐게.", to, 8, 0, -5),
       // 아직 선물하지 않은 옷이 있으면: 100일 선물로 옷을 건넨다 (App 이 다음 옷을 골라 선물한다)
       {
-        ...C("고마워. 사실 나도 준비했어. (포장한 옷 상자를 건넨다)", to, 8, 0, -5),
+        ...H(C("고마워. 사실 나도 준비했어. (포장한 옷 상자를 건넨다)", to, 8, 0, -5), { flags: ["gifted"] }),
         if: { lacksFlags: ["gift:all"] },
         gift: true,
         say: ["cry", "...옷이야? 오빠가 나 생각하면서 고른 거지? 나 내일부터 이거 매일 입을래. 진짜 고마워♡"],
@@ -560,7 +579,7 @@ const story = {
     S("happy", "오빠 아프다길래 죽 사 왔어! 아, 비밀번호는 지난번에 오빠가 누르는 거 봤어. 놀라지 마."),
   ], [
     C("\"고마워. 근데 비밀번호는 바꿀게. 이건 서로 지켜야 할 선이야.\"", "late_night_event", 0, -15, 5, "sick"),
-    C("\"정말 고마워. 죽 먹을래.\"", "late_night_event", 5, 15, -5, "sick"),
+    C("\"정말 고마워. 죽 잘 먹을게.\"", "late_night_event", 5, 15, -5, "sick"),
     R("\"남의 집에 어떻게 그냥 들어와?!\"", risky("late_night_event"), -15, 5, 20, "sick"),
   ], { incident: true, clock: "12월 15일 월요일|08:30" }),
 
@@ -840,7 +859,7 @@ for (const id of [
 ]) story[id].dressUp = true;
 
 // 선물한 옷을 처음 입고 나오는 장면의 대사를 직접 쓴 사건 (App 이 옷 소개 대사를 덧붙이지 않는다)
-for (const id of ["weekend_plan", "date_end"]) story[id].outfitIntro = false;
+for (const id of ["weekend_plan", "date_end", "peek_event"]) story[id].outfitIntro = false;
 
 // 카톡·전화 중(소율이와 떨어져 있을 때)의 선택에서 납치로 이어지면, 그 자리에서 정신을 잃는 대신
 // 그날 밤 잠들었다가 깨어 보니 끌려와 있는 장면으로 보낸다.
