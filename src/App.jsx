@@ -4,6 +4,7 @@ import story from "./data/story.js";
 import { endingById, getEnding } from "./data/endings.js";
 import { ADDICTED_AFTER, newTitleAt } from "./data/titles.js";
 import { SENT_FLAG, photoById, photosAt } from "./data/photos.js";
+import { outfitById } from "./data/outfits.js";
 import { CONTACTS } from "./data/contacts.js";
 import { answerOf, arrivingTexts, bubblesOf, pendingText, replyEffect } from "./lib/texts.js";
 
@@ -34,6 +35,7 @@ import Title from "./components/Title";
 import Gallery from "./components/Gallery";
 import BubbleStorm from "./components/BubbleStorm";
 import { ChatPhone, CallPhone, BrowsePhone, NotifyPhone } from "./components/phone/index.jsx";
+import { PhotoArt } from "./components/phone/photoArt.js";
 import { HudButtons, StatMenu, StatGauge } from "./components/Hud";
 
 // 스타일은 아래 순서대로 쌓인다 (뒤 파일이 앞 파일의 규칙을 덮어쓴다)
@@ -98,6 +100,8 @@ function App() {
   const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장 (글자, 또는 { text, photo })
   const [pendingPick, setPendingPick] = useState(null);     // 사진 선택지를 눌러 사진을 고르는 중 { choice, index }
   const [delivered, setDelivered] = useState([]);           // 이번 판에 받은 지연 씨·하윤이 등의 메시지 id (data/texts.js)
+  const [gifted, setGifted] = useState([]);                 // 이번 판에 소율이에게 선물한 옷 id
+  const [outfit, setOutfit] = useState(null);               // 입어 달라고 한 옷 { id, since: 그때까지 지나온 사건 수, date: 선물한 날 }
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
   const [newTitle, setNewTitle] = useState(null);       // 이번 판으로 받은 칭호
@@ -131,7 +135,14 @@ function App() {
   // 소율이가 없는 장면(다른 사람과의 카톡·통화, 소율이가 화면에 없는 장면)에서는 AI 가 소율이 대사를 만들지 않는다
   const aiOn = aiMode && partner === "soyul" && (!current.cast || current.cast === "soyul");
 
-  const lines = getLines(current, stats, flags);
+  // 소율이가 지금 입고 있는 선물받은 옷: 선물한 뒤 외출 준비를 하고 나오는 장면(dressUp)이나 다음 날부터 입는다
+  const afterGift = outfit && history.length > outfit.since
+    ? [...history.slice(outfit.since + 1).map((h) => h.event), currentId]
+    : [];
+  const worn = afterGift.some((id) => story[id].dressUp || parseClock(story[id]).date !== outfit.date) ? outfit.id : null;
+
+  // 대사 조건에 "wearing:<옷 id>" 를 쓸 수 있다 (예: 선물한 옷을 입고 온 날의 대사)
+  const lines = getLines(current, stats, worn ? [...flags, `wearing:${worn}`] : flags);
   // 엔딩 사건: 대사가 있으면(납치 엔딩 등) 다 본 뒤에, 없으면 바로 엔딩 화면으로
   const endingReady = current.endingCheck && (lines.length === 0 || dialogueFinished);
   const baseEnding = endingReady
@@ -303,6 +314,8 @@ function App() {
     setNewTitle(null);
     setPendingPick(null);
     setDelivered([]);
+    setGifted([]);
+    setOutfit(null);
     setKidnapsBefore(records.endings.kidnap?.count ?? 0);
     resetPlayUi();
     setPlayId((id) => id + 1);
@@ -342,7 +355,7 @@ function App() {
     const newFlags = applyFlag(flags, choice);
     // 다음 사건 (끼어드는 사건이 있으면 그쪽이 먼저: engine.routeTo)
     const nextId = routeTo(story, choice.next, newStats, newFlags);
-    const newHistory = [...history, { event: currentId, index, text: choice.text }];
+    const newHistory = [...history, { event: currentId, index, text: choice.text, ...(worn ? { outfit: worn } : {}) }];
 
     showGauge(stats, newStats);
     setStats(newStats);
@@ -500,6 +513,24 @@ function App() {
     }
   }
 
+  // 「선물하기」: 소율이에게 옷을 보낸다. 다음 장면부터 그 옷을 입고 나온다
+  function giftOutfit(id) {
+    const item = outfitById(id);
+    if (!item) return;
+    const at = { time: clock.time, date: clock.date };
+    const first = !gifted.includes(id);
+    phone.addSoyulMessages([{ who: "me", text: first ? `🎁 「${item.name}」 선물을 보냈어요` : `오늘은 「${item.name}」 입어 줄래?`, ...at }]);
+    const reply = first ? item.reply : "오빠가 골라 준 옷이니까 당연하지~ 다음에 만날 때 입고 갈게♡";
+    setTimeout(() => phone.addSoyulMessages([{ who: "soyul", text: reply, ...at }]), TIMING.chatSendMs);
+    setOutfit({ id, since: history.length, date: clock.date });
+
+    if (!first) return;
+    setGifted((prev) => [...prev, id]);
+    const next = applyChoice(stats, { affection: 0, obsession: 0, anxiety: 0, ...item.delta });
+    showGauge(stats, next);
+    setStats(next);
+  }
+
   function finishReaction() {
     goTo(reaction.nextId);
     setReaction(null);
@@ -655,8 +686,14 @@ function App() {
     }
   }
 
-  return (
+  // 소율이가 입고 있던 옷에 따라 달라지는 사진 (photos.js 의 outfitAt)
+  const photoArt = Object.fromEntries(photos.flatMap((p) => {
+    const wore = p.outfitAt && history.find((h) => h.event === p.outfitAt)?.outfit;
+    return wore ? [[p.id, `${p.id}-${wore}`]] : [];
+  }));
 
+  return (
+    <PhotoArt.Provider value={photoArt}>
     <div className={`stage ${withPhone ? "with-phone" : ""} ${showChoices ? "choosing" : ""} ${ringing ? "ringing" : ""}`}>
 
       <HudButtons
@@ -677,6 +714,8 @@ function App() {
         time={sceneTime}
         expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
         cast={line?.cast ?? current.cast}
+        // 선물한 옷은 다음 장면부터 입는다 (감금 장면에서는 원래 옷)
+        outfit={worn && sceneBg !== "darkroom" ? worn : null}
         incident={current.incident}
         fx={reaction ? null : line?.fx}
         eventKey={`${playId}-${currentId}`}
@@ -710,6 +749,9 @@ function App() {
             calls={phone.calls}
             photos={photos}
             pending={pending}
+            gifted={gifted}
+            wearing={outfit?.id ?? null}
+            onGift={canSendPhoto ? giftOutfit : undefined}
             onReply={canReply ? replyText : undefined}
             onReadThread={phone.markThreadRead}
             onReadCalls={phone.markCallsSeen}
@@ -769,6 +811,7 @@ function App() {
       )}
 
     </div>
+    </PhotoArt.Provider>
   );
 }
 

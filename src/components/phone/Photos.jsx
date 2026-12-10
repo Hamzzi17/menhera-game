@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { photoById } from "../../data/photos.js";
+import { PhotoArt } from "./photoArt.js";
 
-// 사진 한 장: public/photos/<id>.png 가 있으면 그 그림, 없으면 이모지와 색으로 만든 임시 그림
+// 사진 한 장: public/photos/<그림>.png → public/photos/<id>.png, 둘 다 없으면 이모지와 색으로 만든 임시 그림
 export function PhotoImage({ id, className = "" }) {
   const photo = photoById(id);
-  const [broken, setBroken] = useState(false);
+  const art = useContext(PhotoArt)[id];
+  const [failed, setFailed] = useState({});
   if (!photo) return null;
 
-  if (broken) {
+  const src = [...(art ? [art] : []), photo.id].map((f) => `/photos/${f}.png`).find((f) => !failed[f]);
+
+  if (!src) {
     const [a, b] = photo.tone ?? ["#c9c3d6", "#8d86a3"];
     return (
       <span className={`photo-img placeholder ${className}`} style={{ background: `linear-gradient(160deg, ${a}, ${b})` }}>
@@ -19,9 +23,10 @@ export function PhotoImage({ id, className = "" }) {
   return (
     <img
       className={`photo-img ${className}`}
-      src={`/photos/${photo.id}.png`}
+      key={src}
+      src={src}
       alt={photo.title}
-      onError={() => setBroken(true)}
+      onError={() => setFailed((prev) => ({ ...prev, [src]: true }))}
     />
   );
 }

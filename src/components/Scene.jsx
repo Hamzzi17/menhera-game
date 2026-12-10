@@ -36,7 +36,8 @@ function Particles({ seed }) {
 
 // fx: 지금 대사의 화면 효과 (faint: 눈앞이 핑 돌며 흐려짐, zoom: 소율이 얼굴로 서서히 다가감)
 // cast: 화면에 있는 사람 (기본 소율이. 지연 씨·하윤이만 있는 장면이면 그 사람, 아무도 없으면 "none")
-function Scene({ bg = "chat", time, expression, cast, incident, fx, eventKey, dim, children }) {
+// outfit: 소율이가 입고 있는 선물받은 옷
+function Scene({ bg = "chat", time, expression, cast, outfit, incident, fx, eventKey, dim, children }) {
   const pair = BRIGHT.includes(bg) ? DECOR_TEXT[2] : DECOR_TEXT[bg.length % 2];
 
   return (
@@ -58,7 +59,7 @@ function Scene({ bg = "chat", time, expression, cast, incident, fx, eventKey, di
 
       <Particles seed={bg.length * 7 + 3} />
 
-      <Character expression={expression} who={cast} />
+      <Character expression={expression} who={cast} outfit={outfit} />
 
       {children}
 

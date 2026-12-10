@@ -59,15 +59,23 @@ function ImageFx({ expression }) {
   );
 }
 
-// 소율이가 아닌 사람이 화면에 있을 때: public/characters/<이름>.png (예: jiyeon.png, hayoon.png)
-// 그림이 아직 없으면 아무도 그리지 않는다 (대사창의 이름으로 누가 말하는지 알 수 있다)
-function Cameo({ who }) {
-  const [failed, setFailed] = useState(false);
-  if (who === "none" || failed) return null;
+// 소율이가 아닌 사람이 화면에 있을 때: public/characters/<이름>-<표정>.png → public/characters/<이름>.png
+// (예: jiyeon-happy.png, jiyeon.png) 그림이 없으면 아무도 그리지 않는다 (대사창의 이름으로 누가 말하는지 알 수 있다)
+function Cameo({ who, expression }) {
+  const [failed, setFailed] = useState({});
+  if (who === "none") return null;
+  const src = [`/characters/${who}-${expression}.png`, `/characters/${who}.png`].find((c) => !failed[c]);
+  if (!src) return null;
   return (
     <div className={`character cameo ${who}`}>
       <div className="character-face">
-        <img className="character-image custom" src={`/characters/${who}.png`} alt="" onError={() => setFailed(true)} />
+        <img
+          key={src}
+          className="character-image custom"
+          src={src}
+          alt=""
+          onError={() => setFailed((prev) => ({ ...prev, [src]: true }))}
+        />
       </div>
     </div>
   );
@@ -75,12 +83,17 @@ function Cameo({ who }) {
 
 // 표정별 이미지 후보: public/characters/<표정>.png → public/characters/default.png
 // who: 화면에 있는 사람 (기본 소율이. "none" 이면 아무도 없는 장면)
-function Character({ expression = "normal", who = "soyul" }) {
+// outfit: 선물한 옷을 입고 있으면 그 옷의 그림을 먼저 쓴다 (data/outfits.js)
+function Character({ expression = "normal", who = "soyul", outfit }) {
   const [failed, setFailed] = useState({});
 
-  if (who !== "soyul") return <Cameo key={who} who={who} />;
+  if (who !== "soyul") return <Cameo key={who} who={who} expression={expression} />;
 
-  const candidates = [`/characters/${expression}.png`, "/characters/default.png"];
+  const candidates = [
+    ...(outfit ? [`/characters/outfits/${outfit}/${expression}.png`, `/characters/outfits/${outfit}/default.png`] : []),
+    `/characters/${expression}.png`,
+    "/characters/default.png",
+  ];
   const src = candidates.find((c) => !failed[c]);
   // 표정 전용 그림이 있으면 그림 자체가 표정을 담고 있으므로 효과를 덧그리지 않는다.
   const isFallback = src === "/characters/default.png";

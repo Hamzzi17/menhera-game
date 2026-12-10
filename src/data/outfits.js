@@ -1,0 +1,33 @@
+// 소율이에게 선물할 수 있는 옷 (폰의 「선물하기」 앱)
+//
+//   public/outfits/<id>.png                       선물하기 앱에 보이는 옷 그림
+//   public/characters/outfits/<id>/default.png    그 옷을 입은 소율이 (소율이 기본 그림과 같은 714×1000)
+//   public/characters/outfits/<id>/<표정>.png      (있으면) 표정별 그림
+//
+//   ready    입은 그림이 준비된 옷만 앱에 보인다
+//   reply    선물을 받은 소율이의 답장, delta: 처음 선물했을 때 바뀌는 수치
+//
+// 선물하면 다음 장면부터 그 옷을 입고 나온다.
+
+export const OUTFITS = [
+  {
+    id: "knit",
+    name: "케이블 니트 & 플리츠 스커트",
+    desc: "포근한 니트에 연분홍 롱스커트",
+    ready: true,
+    reply: "헐 오빠 이거 나 주는 거야?! 완전 내 스타일이야ㅠㅠ 다음에 만날 때 바로 입고 갈게♡",
+    delta: { affection: 5, anxiety: -5 },
+  },
+  {
+    // 입은 그림이 아직 없다 (준비되면 ready: true)
+    id: "jirai",
+    name: "리본 블라우스 & 프릴 스커트",
+    desc: "핑크 블라우스에 검은 프릴 스커트",
+    ready: false,
+    reply: "오빠... 이거 내가 저번에 장바구니에 넣어 둔 거잖아. 어떻게 알았어? ...내 폰 봤어? ㅎㅎ 고마워♡",
+    delta: { affection: 5, obsession: 3, anxiety: -3 },
+  },
+];
+
+export const outfitById = (id) => OUTFITS.find((o) => o.id === id);
+export const shopOutfits = () => OUTFITS.filter((o) => o.ready);

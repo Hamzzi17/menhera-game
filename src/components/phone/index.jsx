@@ -8,6 +8,7 @@ import CallScreen from "./CallScreen";
 import { MessageList, CallLog } from "./Lists";
 import { NotesList, NoteDetail } from "./Notes";
 import { PhotosApp, PhotoPicker } from "./Photos";
+import GiftApp from "./Gift";
 
 // 게임에서 쓰는 네 가지 폰. 모두 같은 틀(PhoneFrame) 위에 서로 다른 화면을 올린다.
 //
@@ -65,9 +66,10 @@ export function CallPhone({ clock, contactId = "soyul", phase, canDecline, ringK
 // onSendPhoto(id): 소율이 대화방에서 사진을 보낼 수 있을 때만 준다 (카톡·전화 장면 중에는 없음)
 // onPick(id) / onCancelPick: 사진 고르기 화면으로 열었을 때
 // pending: 대화방별로 지금 답장할 수 있는 메시지 { jiyeon: 메시지, … }, onReply(who, 답장 번호)
+// gifted / wearing / onGift: 「선물하기」 앱 (선물한 옷, 입고 있는 옷, 선물 보내기)
 export function BrowsePhone({
-  clock, initial, threads, unread, calls, photos, pending = {},
-  onReadThread, onReadCalls, onSendPhoto, onPick, onCancelPick, onReply, onClose,
+  clock, initial, threads, unread, calls, photos, pending = {}, gifted = [], wearing = null,
+  onReadThread, onReadCalls, onSendPhoto, onPick, onCancelPick, onReply, onGift, onClose,
 }) {
   // 어느 앱을 보고 있는지: home | messages | thread:<id> | calls | notes | note | photos | pick | attach
   const [app, setApp] = useState(initial ?? "home");
@@ -88,6 +90,15 @@ export function BrowsePhone({
         title="소율이에게 보내기"
         onSend={(id) => { onSendPhoto(id); setApp("thread:soyul"); }}
         onCancel={() => setApp("thread:soyul")}
+      />
+    );
+  } else if (app === "gift") {
+    screen = (
+      <GiftApp
+        gifted={gifted}
+        wearing={wearing}
+        onGift={onGift ? (id) => { onGift(id); setApp("thread:soyul"); } : undefined}
+        onBack={() => setApp("home")}
       />
     );
   } else if (app === "photos") {

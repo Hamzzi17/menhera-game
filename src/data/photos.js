@@ -5,6 +5,7 @@
 //   reply    아무 때나 소율이에게 보냈을 때 소율이의 답장
 //   delta    처음 보냈을 때 바뀌는 수치 (같은 사진을 또 보내면 바뀌지 않는다)
 //   hidden   보내면 히든 루트로 간다 (event 로 이동)
+//   outfitAt 이 사건에서 소율이가 선물받은 옷을 입고 있었으면 <id>-<옷 id>.png 를 먼저 쓴다
 //
 // 목록은 최근 사진이 위에 오도록 최신순으로 적는다.
 
@@ -24,6 +25,8 @@ export const PHOTOS = [
     title: "영화관 데이트",
     date: "12월 6일",
     unlock: "movie_incident",
+    // 영화관에 입고 간 옷에 따라 사진이 달라진다: public/photos/movie-<옷 id>.png
+    outfitAt: "movie_event",
     emoji: "🍿",
     tone: ["#3b2a4f", "#c46b8f"],
     reply: "꺄 이 사진 너무 좋다ㅠㅠ 나 팝콘 먹는 거 언제 찍었어?! 바로 배경화면 했어♡",
