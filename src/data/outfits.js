@@ -7,7 +7,8 @@
 //   ready    입은 그림이 준비된 옷만 앱에 보인다
 //   reply    선물을 받은 소율이의 답장, delta: 처음 선물했을 때 바뀌는 수치
 //
-// 선물하면 다음 장면부터 그 옷을 입고 나온다.
+// 선물하면 외출 준비를 하고 나오는 장면이나 다음 날부터 그 옷을 입고 나온다.
+// 한 번 선물한 옷은 기록(엔딩 도감의 「소율이의 옷장」)에 남는다.
 
 export const OUTFITS = [
   {
@@ -28,6 +29,9 @@ export const OUTFITS = [
     delta: { affection: 5, obsession: 3, anxiety: -3 },
   },
 ];
+
+// 처음부터 입고 있는 옷 (옷장에 늘 있다)
+export const BASE_OUTFIT = { id: "base", name: "리본 블라우스 & 점퍼스커트", desc: "소율이가 늘 고집하는 그 옷" };
 
 export const outfitById = (id) => OUTFITS.find((o) => o.id === id);
 export const shopOutfits = () => OUTFITS.filter((o) => o.ready);

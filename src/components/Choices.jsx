@@ -4,7 +4,8 @@ function Choices({ choices, onChoice }) {
 
     <div className="choices">
 
-      {choices.map((choice, index) => (
+      {/* choices: [{ choice, index }] — index 는 원래 선택지 목록의 번호 (조건에 맞는 것만 보여 준다) */}
+      {choices.map(({ choice, index }, n) => (
 
         <button
           key={index}
@@ -13,7 +14,7 @@ function Choices({ choices, onChoice }) {
         >
 
           <span>
-            {index + 1}
+            {n + 1}
           </span>
 
           {choice.text}

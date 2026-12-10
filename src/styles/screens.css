@@ -428,3 +428,32 @@
   .gallery h1 { font-size: 22px; text-align: right; }
   .gallery-grid { grid-template-columns: 1fr; }
 }
+
+/* 소율이의 옷장 (엔딩 도감 아래) */
+.wardrobe h2 span { font-size: 0.8em; opacity: 0.7; margin-left: 6px; }
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+.wardrobe-card {
+  padding: 10px;
+  border: 1px solid rgba(255, 79, 163, 0.35);
+  border-radius: 14px;
+  background: rgba(30, 10, 40, 0.6);
+  text-align: center;
+}
+.wardrobe-card h3 { margin: 8px 0 4px; font-size: 14px; }
+.wardrobe-card p { margin: 0; font-size: 12px; opacity: 0.75; }
+.wardrobe-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 79, 163, 0.25), rgba(20, 6, 30, 0.9));
+}
+.wardrobe-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.wardrobe-thumb span { font-size: 36px; }
+.wardrobe-card.locked { opacity: 0.6; }

@@ -11,6 +11,8 @@ export function useStorm({ on, stormKey, total, onCover, onFinish }) {
   // 타이머 안에서 항상 최신 콜백을 쓰기 위해 ref 에 담아 둔다
   const callbacks = useRef({ onCover, onFinish });
   useLayoutEffect(() => { callbacks.current = { onCover, onFinish }; });
+  // 건너뛴 폭주의 key: 남아 있는 타이머가 다시 다음으로 넘기지 않도록 막는다
+  const skipped = useRef("");
 
   useEffect(() => {
     if (!on) return undefined;
@@ -19,6 +21,7 @@ export function useStorm({ on, stormKey, total, onCover, onFinish }) {
     let n = 0;
 
     const interval = setInterval(() => {
+      if (skipped.current === stormKey) return;
       n += 1;
       setStorm({ key: stormKey, count: n, cover: false });
 
@@ -27,11 +30,13 @@ export function useStorm({ on, stormKey, total, onCover, onFinish }) {
       clearInterval(interval);
 
       timers.push(setTimeout(() => {
+        if (skipped.current === stormKey) return;
         setStorm({ key: stormKey, count: n, cover: true });
         callbacks.current.onCover();
       }, TIMING.stormPauseMs));
 
       timers.push(setTimeout(() => {
+        if (skipped.current === stormKey) return;
         setStorm({ key: stormKey, count: n, cover: false });
         callbacks.current.onFinish();
       }, TIMING.stormPauseMs + TIMING.stormCoverMs));
@@ -45,9 +50,19 @@ export function useStorm({ on, stormKey, total, onCover, onFinish }) {
 
   const current = on && storm.key === stormKey;
 
+  // 건너뛰기: 남은 메시지를 한 번에 다 쌓고 바로 다음으로
+  const skip = useCallback(() => {
+    if (!on || skipped.current === stormKey) return;
+    skipped.current = stormKey;
+    setStorm({ key: stormKey, count: total, cover: false });
+    callbacks.current.onCover();
+    callbacks.current.onFinish();
+  }, [on, stormKey, total]);
+
   return {
     count: current ? storm.count : 0,
     cover: current && storm.cover,
     reset: useCallback(() => setStorm(IDLE), []),
+    skip,
   };
 }

@@ -84,13 +84,18 @@ function Cameo({ who, expression }) {
 // 표정별 이미지 후보: public/characters/<표정>.png → public/characters/default.png
 // who: 화면에 있는 사람 (기본 소율이. "none" 이면 아무도 없는 장면)
 // outfit: 선물한 옷을 입고 있으면 그 옷의 그림을 먼저 쓴다 (data/outfits.js)
-function Character({ expression = "normal", who = "soyul", outfit }) {
+// seated: 앉아 있는 장면이면 그 옷의 앉은 그림(seated.png)을 기본 그림보다 먼저 쓴다
+function Character({ expression = "normal", who = "soyul", outfit, seated }) {
   const [failed, setFailed] = useState({});
 
   if (who !== "soyul") return <Cameo key={who} who={who} expression={expression} />;
 
   const candidates = [
-    ...(outfit ? [`/characters/outfits/${outfit}/${expression}.png`, `/characters/outfits/${outfit}/default.png`] : []),
+    ...(outfit ? [
+      `/characters/outfits/${outfit}/${expression}.png`,
+      ...(seated ? [`/characters/outfits/${outfit}/seated.png`] : []),
+      `/characters/outfits/${outfit}/default.png`,
+    ] : []),
     `/characters/${expression}.png`,
     "/characters/default.png",
   ];

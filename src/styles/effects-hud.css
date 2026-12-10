@@ -252,3 +252,21 @@
 @media (max-width: 480px) {
   .hud-tip { font-size: 12px; white-space: normal; max-width: 190px; }
 }
+
+/* 카톡 폭주 건너뛰기 (오른쪽 아래) */
+.storm-skip {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  background: rgba(20, 8, 24, 0.72);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.storm-skip:hover { background: rgba(60, 20, 60, 0.85); }

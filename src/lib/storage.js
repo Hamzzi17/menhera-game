@@ -2,7 +2,7 @@
 
 const KEY = "menheragame:v1";
 
-const EMPTY = { plays: [], endings: {}, settings: { aiMode: false } };
+const EMPTY = { plays: [], endings: {}, outfits: {}, settings: { aiMode: false } };
 
 export function loadRecords() {
   try {
@@ -12,6 +12,7 @@ export function loadRecords() {
     return {
       plays: Array.isArray(data.plays) ? data.plays : [],
       endings: data.endings && typeof data.endings === "object" ? data.endings : {},
+      outfits: data.outfits && typeof data.outfits === "object" ? data.outfits : {},
       settings: { ...EMPTY.settings, ...(data.settings || {}) },
     };
   } catch {
@@ -44,6 +45,14 @@ export function recordPlay(records, { endingId, stats, choices }) {
   };
   save(next);
   return { records: next, isNew: !prev };
+}
+
+// 소율이의 옷장: 한 번이라도 선물한 옷 (처음 선물한 때)
+export function recordOutfit(records, id) {
+  if (records.outfits?.[id]) return records;
+  const next = { ...records, outfits: { ...records.outfits, [id]: { firstAt: new Date().toISOString() } } };
+  save(next);
+  return next;
 }
 
 export function saveSettings(records, settings) {

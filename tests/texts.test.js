@@ -27,7 +27,7 @@ test("메시지는 정해진 사건·대사에 한 번만 도착한다", () => {
   assert.deepEqual(arrivingTexts({ ...base, eventId: "pen_event", line: 0, delivered: ["j1"] }), []);
   // 영화관 알림은 세 번째 대사에서
   assert.deepEqual(arrivingTexts({ ...base, eventId: "movie_event", line: 1, delivered: [] }), []);
-  assert.deepEqual(arrivingTexts({ ...base, eventId: "movie_event", line: 2, delivered: [] }).map((t) => t.id), ["j3"]);
+  assert.deepEqual(arrivingTexts({ ...base, eventId: "movie_event", line: 3, delivered: [] }).map((t) => t.id), ["j3"]);
   // 회사 앞에서 소율이를 만난 날에만 오는 메시지
   const atDateEnd = (visited) => arrivingTexts({ ...base, visited, eventId: "date_end", line: 0, delivered: [] }).map((t) => t.id);
   assert.ok(!atDateEnd(new Set()).includes("j4"));

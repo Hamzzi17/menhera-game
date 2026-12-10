@@ -4,19 +4,19 @@ import story from "./data/story.js";
 import { endingById, getEnding } from "./data/endings.js";
 import { ADDICTED_AFTER, newTitleAt } from "./data/titles.js";
 import { SENT_FLAG, photoById, photosAt } from "./data/photos.js";
-import { outfitById } from "./data/outfits.js";
+import { outfitById, shopOutfits } from "./data/outfits.js";
 import { CONTACTS } from "./data/contacts.js";
 import { answerOf, arrivingTexts, bubblesOf, pendingText, replyEffect } from "./lib/texts.js";
 
 import {
   INITIAL_STATS, applyChoice, applyFlag, choiceMood, declineCallStats, expressionAt, getLines,
-  lineText, reactionExpression, routeTo,
+  lineText, matches, reactionExpression, routeTo,
 } from "./lib/engine.js";
 import { formatTime, parseClock, stamp } from "./lib/clock.js";
 import { labelFor } from "./art/Backgrounds";
 import { buildChatItems, itemsOf, lastSoyulText, stormItems } from "./lib/chat.js";
 import { fetchReaction } from "./lib/ai.js";
-import { loadRecords, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
+import { loadRecords, recordOutfit, recordPlay, resetRecords, saveSettings } from "./lib/storage.js";
 import { TIMING } from "./config.js";
 import { setDarkMood } from "./lib/sound.js";
 
@@ -133,16 +133,29 @@ function App() {
   // 카톡·전화 상대 (지연 씨와의 카톡, 하윤이와의 통화도 있다)
   const partner = current.with ?? "soyul";
   // 소율이가 없는 장면(다른 사람과의 카톡·통화, 소율이가 화면에 없는 장면)에서는 AI 가 소율이 대사를 만들지 않는다
-  const aiOn = aiMode && partner === "soyul" && (!current.cast || current.cast === "soyul");
+  // noAi: 반응 대사가 어색해지기 쉬운 사건 (예: 카톡 폭주 직후. 바로 다음 장면에서 소율이가 반응한다)
+  const aiOn = aiMode && partner === "soyul" && (!current.cast || current.cast === "soyul") && !current.noAi;
 
   // 소율이가 지금 입고 있는 선물받은 옷: 선물한 뒤 외출 준비를 하고 나오는 장면(dressUp)이나 다음 날부터 입는다
+  // (선택지에 대한 반응이 떠 있는 동안은 아직 그 사건 안이다: 100일 선물을 받은 그 자리에서 갈아입지 않도록)
   const afterGift = outfit && history.length > outfit.since
-    ? [...history.slice(outfit.since + 1).map((h) => h.event), currentId]
+    ? [...history.slice(outfit.since + 1).map((h) => h.event), ...(reaction ? [] : [currentId])]
     : [];
   const worn = afterGift.some((id) => story[id].dressUp || parseClock(story[id]).date !== outfit.date) ? outfit.id : null;
 
-  // 대사 조건에 "wearing:<옷 id>" 를 쓸 수 있다 (예: 선물한 옷을 입고 온 날의 대사)
-  const lines = getLines(current, stats, worn ? [...flags, `wearing:${worn}`] : flags);
+  // 대사·선택지 조건에 쓰는 옷 표시: wearing(선물한 옷을 입고 있다), wearing:<옷 id>,
+  // gifted(한 번이라도 선물했다), gift:all(선물할 수 있는 옷을 다 선물했다)
+  const viewFlags = [
+    ...flags,
+    ...(worn ? ["wearing", `wearing:${worn}`] : []),
+    ...(gifted.length ? ["gifted"] : []),
+    ...(shopOutfits().every((o) => gifted.includes(o.id)) ? ["gift:all"] : []),
+  ];
+  const lines = getLines(current, stats, viewFlags);
+  // 조건(if)이 맞는 선택지만 보여 준다 (고른 선택지의 번호는 원래 목록의 번호)
+  const shownChoices = (current.choices ?? [])
+    .map((choice, index) => ({ choice, index }))
+    .filter(({ choice }) => !choice.if || matches(choice.if, stats, viewFlags));
   // 엔딩 사건: 대사가 있으면(납치 엔딩 등) 다 본 뒤에, 없으면 바로 엔딩 화면으로
   const endingReady = current.endingCheck && (lines.length === 0 || dialogueFinished);
   const baseEnding = endingReady
@@ -353,6 +366,15 @@ function App() {
 
     const newStats = applyChoice(stats, choice);
     const newFlags = applyFlag(flags, choice);
+    // 옷을 선물하는 선택지 (100일 선물): 아직 선물하지 않은 옷 하나를 건넨다. 다음 날부터 입는다
+    if (choice.gift) {
+      const item = shopOutfits().find((o) => !gifted.includes(o.id));
+      if (item) {
+        setGifted((prev) => [...prev, item.id]);
+        setOutfit({ id: item.id, since: history.length, date: clock.date });
+        setRecords((prev) => recordOutfit(prev, item.id));
+      }
+    }
     // 다음 사건 (끼어드는 사건이 있으면 그쪽이 먼저: engine.routeTo)
     const nextId = routeTo(story, choice.next, newStats, newFlags);
     const newHistory = [...history, { event: currentId, index, text: choice.text, ...(worn ? { outfit: worn } : {}) }];
@@ -435,8 +457,12 @@ function App() {
 
   // 그 밖의 장면: 바로 다음 사건으로 (AI 모드면 소율의 반응을 먼저 보여 준다)
   function replyInScene({ choice, newStats, nextId, ticket, askAI }) {
+    // say: [표정, 대사] 정해 둔 소율이의 반응 (AI 를 끈 상태이거나 AI 가 답하지 못할 때)
+    const fixed = choice.say ? { loading: false, expression: choice.say[0], text: choice.say[1], nextId } : null;
+
     if (!aiOn) {
-      goTo(nextId);
+      if (fixed) setReaction(fixed);
+      else goTo(nextId);
       return;
     }
 
@@ -458,6 +484,8 @@ function App() {
           text: result.text,
           expression: result.expression ?? prev.expression,
         });
+      } else if (fixed) {
+        setReaction(fixed);
       } else {
         // 실패하면 기본 대사로 계속 진행
         setReaction(null);
@@ -526,6 +554,7 @@ function App() {
 
     if (!first) return;
     setGifted((prev) => [...prev, id]);
+    setRecords((prev) => recordOutfit(prev, id));
     const next = applyChoice(stats, { affection: 0, obsession: 0, anxiety: 0, ...item.delta });
     showGauge(stats, next);
     setStats(next);
@@ -792,7 +821,7 @@ function App() {
       {/* 선택지: 반투명, 화면 중앙에서 조금 아래 */}
       {showChoices && (
         <div className="choice-layer">
-          <Choices choices={current.choices} onChoice={handleChoice} />
+          <Choices choices={shownChoices} onChoice={handleChoice} />
         </div>
       )}
 
@@ -805,6 +834,9 @@ function App() {
 
       {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
       {storm.cover && <BubbleStorm texts={curLine?.cover ?? curLine?.storm} />}
+      {stormOn && (
+        <button className="storm-skip" onClick={storm.skip}>건너뛰기 ⏭</button>
+      )}
 
       {menuOpen && (
         <StatMenu stats={stats} onClose={() => setMenuOpen(false)} onTitle={goTitle} />

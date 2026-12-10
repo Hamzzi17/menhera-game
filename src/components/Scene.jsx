@@ -13,6 +13,9 @@ const DECOR_TEXT = [
 
 const BRIGHT = ["cafe", "photo", "park", "festival"];
 
+// 소율이가 앉아 있는 장소: 선물한 옷에 앉은 그림(seated.png)이 있으면 그 그림을 쓴다
+const SEATED = ["cafe", "movie", "restaurant"];
+
 function Particles({ seed }) {
   const r = rng(seed);
   return (
@@ -59,7 +62,7 @@ function Scene({ bg = "chat", time, expression, cast, outfit, incident, fx, even
 
       <Particles seed={bg.length * 7 + 3} />
 
-      <Character expression={expression} who={cast} outfit={outfit} />
+      <Character expression={expression} who={cast} outfit={outfit} seated={SEATED.includes(bg)} />
 
       {children}
 

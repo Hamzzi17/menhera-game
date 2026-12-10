@@ -42,7 +42,7 @@ export const TEXTS = [
     r("당연하죠 ㅎㅎ 지연 씨 옆자리 맡아 주세요", { jiyeon: 15, suspicion: 15 }, { flag: "j_warm3", answer: "ㅋㅋㅋ 넵 맡아 둘게요!" }),
     r("네, 참석할게요", { jiyeon: 5, suspicion: 5 }),
     r("주말이라 월요일에 답드릴게요", { jiyeon: -5 }),
-  ], { line: 2, if: { lacksFlags: ["jiyeon_line"] } }),
+  ], { line: 3, if: { lacksFlags: ["jiyeon_line"] } }),
 
   // 회사 앞에서 소율이를 만났던 날 밤
   T("j4", "jiyeon", "date_end", "오늘 회사 앞에서 뵌 분... 여자친구분 맞죠? 저 혹시 실수한 거 없죠? 😅", [

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ENDINGS } from "../data/endings";
 import { TITLES, titlesOf } from "../data/titles";
+import { BASE_OUTFIT, shopOutfits } from "../data/outfits";
 
 function formatDate(iso) {
   try {
@@ -25,6 +26,37 @@ function Thumb({ ending }) {
         <img src={`/endings/${ending.id}.png`} alt="" onError={() => setBroken(true)} />
       )}
     </div>
+  );
+}
+
+// 소율이의 옷장: 처음 입던 옷 + 선물할 수 있는 옷. 한 번이라도 선물한 옷만 그림이 보인다
+function Wardrobe({ records }) {
+  const list = [BASE_OUTFIT, ...shopOutfits()];
+  const owned = (o) => o.id === BASE_OUTFIT.id || Boolean(records.outfits?.[o.id]);
+  const count = list.filter(owned).length;
+  return (
+    <section className="wardrobe" aria-label="소율이의 옷장">
+      <h2>👗 소율이의 옷장 <span>{count}/{list.length}</span></h2>
+      <div className="wardrobe-grid">
+        {list.map((o) => (
+          owned(o) ? (
+            <div key={o.id} className="wardrobe-card">
+              <div className="wardrobe-thumb">
+                <img src={o.id === BASE_OUTFIT.id ? "/characters/default.png" : `/characters/outfits/${o.id}/default.png`} alt="" />
+              </div>
+              <h3>{o.name}</h3>
+              <p>{o.desc}</p>
+            </div>
+          ) : (
+            <div key={o.id} className="wardrobe-card locked">
+              <div className="wardrobe-thumb"><span>🔒</span></div>
+              <h3>???</h3>
+              <p>폰의 「선물하기」 앱이나 기념일에 옷을 선물해 보세요</p>
+            </div>
+          )
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -104,6 +136,8 @@ function Gallery({ records, fromEnding, onBack, onTitle, onReset }) {
           </div>
         </>
       )}
+
+      <Wardrobe records={records} />
 
       <h2>최근 플레이</h2>
 
