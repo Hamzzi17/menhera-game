@@ -1,15 +1,16 @@
 // 홈 화면: 앱 아이콘 격자 + 하단 독
 
 // [이름, 아이콘, 색, 열리는 앱 키]  키가 없으면 눌러도 열리지 않는 장식 아이콘
+// 색은 게임 분위기에 맞춰 채도를 낮춘 쿨톤(푸른 회색·라벤더 계열)으로 통일한다
 const APPS = [
-  ["메시지", "💬", "#34c759", "messages"],
-  ["전화", "📞", "#30d158", "calls"],
-  ["사진", "🌸", "#ff9bd2"],
-  ["카메라", "📷", "#8e8e93"],
-  ["메모", "🗒️", "#ffd60a", "notes"],
-  ["날씨", "⛅", "#5ac8fa"],
-  ["지도", "🗺️", "#64d2ff"],
-  ["설정", "⚙️", "#98989d"],
+  ["메시지", "💬", "#6f86b3", "messages"],
+  ["전화", "📞", "#5f9aa3", "calls"],
+  ["사진", "🌸", "#9d88c2"],
+  ["카메라", "📷", "#66708a"],
+  ["메모", "🗒️", "#8a8fbf", "notes"],
+  ["날씨", "⛅", "#7398c0"],
+  ["지도", "🗺️", "#6b9db0"],
+  ["설정", "⚙️", "#737a90"],
 ];
 
 const DOCK_COUNT = 4;
@@ -18,7 +19,7 @@ const capBadge = (n) => (n >= 99 ? "99+" : String(n));
 
 function AppIcon({ icon, color, badge }) {
   return (
-    <span className="app-icon" style={{ background: color }}>
+    <span className="app-icon" style={{ backgroundColor: color }}>
       <span className="app-glyph">{icon}</span>
       {badge && <b className="app-badge">{badge}</b>}
     </span>

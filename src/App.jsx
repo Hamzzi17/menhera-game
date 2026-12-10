@@ -21,6 +21,7 @@ import { useStorm } from "./hooks/useStorm";
 import { useCall } from "./hooks/useCall";
 import { usePhone } from "./hooks/usePhone";
 import { useAutoAdvance } from "./hooks/useAutoAdvance";
+import { useMediaQuery } from "./hooks/useMediaQuery";
 
 import Scene from "./components/Scene";
 import DialoguePanel from "./components/DialoguePanel";
@@ -75,6 +76,9 @@ function App() {
   // ---------- 화면 / 저장 기록 ----------
 
   const [screen, setScreen] = useState("title"); // title | play | gallery
+  // 도감을 연 화면 (엔딩 화면에서 열었으면 돌아가기를 눌렀을 때 엔딩 화면으로 돌아간다)
+  const [galleryFrom, setGalleryFrom] = useState("title");
+  const openGallery = (from) => { setGalleryFrom(from); setScreen("gallery"); };
   const [records, setRecords] = useState(loadRecords);
   const aiMode = records.settings.aiMode;
 
@@ -92,7 +96,10 @@ function App() {
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [foldedLine, setFoldedLine] = useState(null); // 선택지를 고르는 동안 접어 둔 대사창 (대사 key)
+  // 선택지를 고르는 동안 대사창을 접었는지 (대사 key 별로 기억한다)
+  const [fold, setFold] = useState({ key: null, folded: false });
+  // 휴대폰처럼 좁은 화면(세로 화면, 또는 가로로 눕힌 낮은 화면)인지: 폰 장면에서는 자리가 좁아서 선택지가 나오면 대사창을 먼저 접어 둔다
+  const compact = useMediaQuery("(max-aspect-ratio: 1/1), (max-height: 560px)");
   const [phoneTip, setPhoneTip] = useState(() => {
     try { return !localStorage.getItem(PHONE_TIP_KEY); } catch { return true; }
   });
@@ -417,7 +424,7 @@ function App() {
         aiMode={aiMode}
         onToggleAi={toggleAiMode}
         onStart={startGame}
-        onGallery={() => setScreen("gallery")}
+        onGallery={() => openGallery("title")}
       />
     );
   }
@@ -426,7 +433,7 @@ function App() {
     return (
       <Gallery
         records={records}
-        onBack={goTitle}
+        onBack={galleryFrom === "play" ? () => setScreen("play") : goTitle}
         onReset={() => setRecords((prev) => resetRecords(prev))}
       />
     );
@@ -439,7 +446,7 @@ function App() {
         stats={stats}
         isNew={isNewEnding}
         onRestart={startGame}
-        onGallery={() => setScreen("gallery")}
+        onGallery={() => openGallery("play")}
         onTitle={goTitle}
       />
     );
@@ -494,11 +501,10 @@ function App() {
       try { localStorage.setItem(PHONE_TIP_KEY, "1"); } catch { /* 저장 못 해도 괜찮다 */ }
     }
   }
-  const ringChoices = hint === "ring" && call.phase === "ring" && !showChoices;
 
   return (
 
-    <div className={`stage ${withPhone ? "with-phone" : ""} ${showChoices || ringChoices ? "choosing" : ""}`}>
+    <div className={`stage ${withPhone ? "with-phone" : ""} ${showChoices ? "choosing" : ""} ${ringing ? "ringing" : ""}`}>
 
       <HudButtons
         unread={phone.unreadTotal}
@@ -566,9 +572,9 @@ function App() {
         line={showLineBox ? { speaker: line.s, text: lineText(line, stats), key: lineKey } : null}
         // 선택지를 고르는 중이면 대사창을 눌러 접을 수 있다 (선택지를 가리지 않도록)
         foldable={Boolean(showChoices)}
-        folded={Boolean(showChoices) && foldedLine === lineKey}
-        onLineComplete={showChoices ? () => setFoldedLine(lineKey) : advanceLine}
-        onUnfold={() => setFoldedLine(null)}
+        folded={Boolean(showChoices) && (fold.key === lineKey ? fold.folded : compact && withPhone)}
+        onLineComplete={showChoices ? () => setFold({ key: lineKey, folded: true }) : advanceLine}
+        onUnfold={() => setFold({ key: lineKey, folded: false })}
         hint={hint}
         onContinue={advanceNow}
       />
@@ -577,16 +583,6 @@ function App() {
       {showChoices && (
         <div className="choice-layer">
           <Choices choices={current.choices} onChoice={handleChoice} />
-        </div>
-      )}
-
-      {/* 전화가 울리면 폰의 버튼과 같은 일을 하는 선택지를 띄운다 (모바일에서 폰 버튼이 가려지는 경우 대비, 마우스로 하는 PC에서는 숨김) */}
-      {ringChoices && (
-        <div className="choice-layer ring">
-          <Choices
-            choices={[{ text: "📞 받는다" }, { text: "거절한다" }]}
-            onChoice={(_, i) => (i === 0 ? acceptCall() : declineCall())}
-          />
         </div>
       )}
 

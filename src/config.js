@@ -19,10 +19,10 @@ export const TIMING = {
   bannerMs: 3000,           // 알림이 폰 화면에 떠 있는 시간
 
   // 집착 폭주 연출
-  stormIntervalMs: 620,     // 폰에 메시지가 하나씩 올라오는 간격
-  stormPauseMs: 900,        // 마지막 메시지 뒤 잠깐 멈춤
-  stormCoverMs: 3800,       // 화면 전체를 덮고 있는 시간
-  stormPopMs: 45,           // 덮은 화면에서 말풍선이 하나씩 터지는 간격
+  stormIntervalMs: 496,     // 폰에 메시지가 하나씩 올라오는 간격
+  stormPauseMs: 720,        // 마지막 메시지 뒤 잠깐 멈춤
+  stormCoverMs: 3040,       // 화면 전체를 덮고 있는 시간
+  stormPopMs: 36,           // 덮은 화면에서 말풍선이 하나씩 터지는 간격
 
   // 서버 통신
   aiTimeoutMs: 15000,
