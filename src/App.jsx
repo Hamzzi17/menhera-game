@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import story from "./data/story.js";
 import { endingById, getEnding } from "./data/endings.js";
-import { ADDICTED_AFTER, newTitleAt } from "./data/titles.js";
+import { ADDICTED_AFTER, newTitleAt, newSpecialTitles } from "./data/titles.js";
 import { SENT_FLAG, photoById, photosAt } from "./data/photos.js";
 import { outfitById, shopOutfits } from "./data/outfits.js";
 import { CONTACTS } from "./data/contacts.js";
@@ -321,15 +321,17 @@ function App() {
 
     recordedRef.current = playId;
 
+    const special = newSpecialTitles(ending.id, { choices: history.length }, records.titles);
     const result = recordPlay(records, {
       endingId: ending.id,
       stats,
       choices: history.map((h) => `${h.event}:${h.index + 1}`),
+      titles: special,
     });
 
     setRecords(result.records);
     setIsNewEnding(result.isNew);
-    setNewTitle(newTitleAt(ending.id, result.records.endings[ending.id].count));
+    setNewTitle(special[0] ?? newTitleAt(ending.id, result.records.endings[ending.id].count));
   }, [ending, playId, records, stats, history]);
 
 
@@ -674,6 +676,7 @@ function App() {
         stats={stats}
         isNew={isNewEnding}
         newTitle={newTitle}
+        seenEndings={records.endings}
         onRestart={startGame}
         onGallery={() => openGallery("play")}
         onTitle={goTitle}

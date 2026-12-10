@@ -183,3 +183,13 @@ export const ENDING_LOOK = {
   cold:        { bg: "rain",       face: "sad" },
   normal:      { bg: "night",      face: "normal" },
 };
+
+// 엔딩 화면의 "다음엔 이런 결말도…": 아직 못 본 엔딩 하나의 힌트.
+// 일반 엔딩을 먼저 고르고, 일반 엔딩을 다 봤으면 히든 엔딩에서 고른다. 다 봤으면 null.
+export function nextEndingHint(seen, currentId, rand = Math.random) {
+  const unseen = ENDINGS.filter((e) => e.hint && e.id !== currentId && !seen[e.id]);
+  const pool = unseen.some((e) => !e.hidden) ? unseen.filter((e) => !e.hidden) : unseen;
+  if (!pool.length) return null;
+  const e = pool[Math.floor(rand() * pool.length)];
+  return { hint: e.hint, hidden: Boolean(e.hidden) };
+}

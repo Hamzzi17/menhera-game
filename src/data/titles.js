@@ -1,6 +1,6 @@
 // 같은 엔딩을 여러 번 보면 받는 칭호.  [달성 횟수, 칭호]
 export const TITLES = {
-  kidnap:      [[3, "또 그 방이다"], [10, "납치중독"]],
+  kidnap:      [[3, "또 그 방이다"], [10, "그 방의 단골"]],
   addicted:    [[3, "소율이 방 세입자"], [10, "여기가 우리 집"]],
   erased:      [[3, "사진첩 정리 완료"], [10, "디지털 디톡스"]],
   office:      [[3, "사내 연애 고수"], [10, "편의점 앞 그림자"]],
@@ -24,9 +24,23 @@ export const TITLES = {
 // 납치 엔딩을 이만큼 본 뒤 또 납치되면 히든 엔딩 「납치중독」으로 바뀐다
 export const ADDICTED_AFTER = 10;
 
-// 지금까지 받은 칭호들 (적은 횟수부터)
-export const titlesOf = (endingId, count) =>
-  (TITLES[endingId] ?? []).filter(([n]) => count >= n).map(([, name]) => name);
+// 횟수가 아니라 그 판의 플레이 방식으로 받는 칭호.
+//   ending  도감에서 이 칭호를 보여 줄 엔딩,  from  이 엔딩들로 끝난 판에서 받을 수 있다,  test  받을 조건 (choices: 그 판에서 고른 선택지 수)
+// 납치는 서운한 선택 여섯 번이면 무조건이라, 처음부터 내리 서운하게 하면 선택 6번 만에 납치된다 (그보다 빠른 길은 없다)
+export const FAST_KIDNAP_CHOICES = 6;
+export const SPECIAL_TITLES = [
+  { name: "최단 시간 납치", ending: "kidnap", from: ["kidnap", "addicted"], test: ({ choices }) => choices <= FAST_KIDNAP_CHOICES },
+];
+
+// 이번 판으로 받을 수 있는 특별 칭호 (이미 받은 것은 빼고)
+export const newSpecialTitles = (endingId, play, owned = {}) =>
+  SPECIAL_TITLES.filter((t) => t.from.includes(endingId) && t.test(play) && !owned[t.name]).map((t) => t.name);
+
+// 지금까지 받은 칭호들 (적은 횟수부터, 특별 칭호는 그 뒤에)
+export const titlesOf = (endingId, count, owned = {}) => [
+  ...(TITLES[endingId] ?? []).filter(([n]) => count >= n).map(([, name]) => name),
+  ...SPECIAL_TITLES.filter((t) => t.ending === endingId && owned[t.name]).map((t) => t.name),
+];
 
 // 이번 판으로 막 받은 칭호 (딱 그 횟수가 되었을 때만)
 export const newTitleAt = (endingId, count) =>

@@ -97,7 +97,7 @@ export const TEXTS = [
   ]),
 
   // 소율이가 하윤이에게 몰래 연락했다 (100일 레스토랑에서)
-  T("h4", "hayoon", "anniversary_event", "오빠... 여자친구분이 나한테 연락했어. 오빠 옛날 사진 다 지워 달래. 나 이거 어떻게 해야 돼?", [
+  T("h4", "hayoon", "anniversary_event", "오빠... 여자친구분이 나한테 DM 보냈어. 내 폰에 남아 있는 오빠랑 찍은 예전 사진들 전부 지우고, 지운 화면 캡처해서 보내 달래. 나 이거 어떻게 해야 돼?", [
     r("미안해. 내가 얘기할게.", { hayoon: 5, suspicion: 5 }),
     r("그냥 무시해.", { suspicion: 5 }),
     r("...지워 줘. 그리고 이제 연락하지 말자.", { hayoon: -20 }, { flag: "hayoon_line", answer: "...응." }),

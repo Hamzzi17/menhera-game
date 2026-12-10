@@ -508,3 +508,22 @@
 .title-popup-sub { margin: 0 0 18px; font-size: 12px; opacity: 0.7; }
 @keyframes title-popup-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes title-popup-pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* 엔딩 화면: 아직 못 본 엔딩의 힌트 */
+.next-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 14px 0 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px dashed rgba(255, 156, 207, 0.55);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.next-hint-head {
+  color: #ff9ccf;
+  font-weight: 700;
+  font-size: 13px;
+}

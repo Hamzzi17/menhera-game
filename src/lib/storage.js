@@ -2,7 +2,8 @@
 
 const KEY = "menheragame:v1";
 
-const EMPTY = { plays: [], endings: {}, outfits: {}, settings: { aiMode: false } };
+// titles: 플레이 방식으로 받은 특별 칭호 { 이름: 처음 받은 때 } (data/titles.js 의 SPECIAL_TITLES)
+const EMPTY = { plays: [], endings: {}, outfits: {}, titles: {}, settings: { aiMode: false } };
 
 export function loadRecords() {
   try {
@@ -13,6 +14,7 @@ export function loadRecords() {
       plays: Array.isArray(data.plays) ? data.plays : [],
       endings: data.endings && typeof data.endings === "object" ? data.endings : {},
       outfits: data.outfits && typeof data.outfits === "object" ? data.outfits : {},
+      titles: data.titles && typeof data.titles === "object" ? data.titles : {},
       settings: { ...EMPTY.settings, ...(data.settings || {}) },
     };
   } catch {
@@ -28,12 +30,13 @@ function save(records) {
   }
 }
 
-export function recordPlay(records, { endingId, stats, choices }) {
+export function recordPlay(records, { endingId, stats, choices, titles = [] }) {
   const now = new Date().toISOString();
   const prev = records.endings[endingId];
   const next = {
     ...records,
     plays: [{ endingId, stats, choices, at: now }, ...records.plays].slice(0, 50),
+    titles: { ...records.titles, ...Object.fromEntries(titles.map((t) => [t, now])) },
     endings: {
       ...records.endings,
       [endingId]: {

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import Scene from "./Scene";
-import { ENDING_LOOK } from "../data/endings.js";
+import { ENDING_LOOK, nextEndingHint } from "../data/endings.js";
 
 // 엔딩 화면: 엔딩 일러스트(또는 장면 연출) + 제목/글, 최종 수치, 다시 하기 / 도감 / 타이틀 버튼
 // public/endings/<엔딩 id>.png 가 있으면 그 일러스트를 컷신처럼 보여 준다.
 
-function EndingScreen({ ending, stats, isNew, newTitle, onRestart, onGallery, onTitle }) {
+function EndingScreen({ ending, stats, isNew, newTitle, seenEndings = {}, onRestart, onGallery, onTitle }) {
   const look = ENDING_LOOK[ending.id] ?? ENDING_LOOK.normal;
+  // 아직 못 본 엔딩 하나의 힌트 (화면이 뜰 때 한 번 고른다)
+  const [next] = useState(() => nextEndingHint(seenEndings, ending.id));
   const [hasArt, setHasArt] = useState(true);
   // 새 칭호를 얻었으면 크게 알려 준다 (닫을 수 있다)
   // (칭호는 엔딩 화면이 뜬 직후에 기록되므로, 닫은 칭호만 기억해 두고 새 칭호가 오면 보여 준다)
@@ -49,6 +51,13 @@ function EndingScreen({ ending, stats, isNew, newTitle, onRestart, onGallery, on
           <span>🌀 집착 {stats.obsession}</span>
           <span>💧 불안 {stats.anxiety}</span>
         </div>
+
+        {next && (
+          <div className="next-hint">
+            <span className="next-hint-head">💡 다음엔 이런 {next.hidden ? "숨겨진 " : ""}결말도…</span>
+            <span>{next.hint}</span>
+          </div>
+        )}
 
         <div className="ending-actions">
           <button className="restart" onClick={onRestart}>다시 플레이</button>
