@@ -251,9 +251,10 @@ const story = {
     S("shy", "오빠 보고 싶어서... 샌드위치만 주고 갈게. 진짜야."),
     N("눈이 퉁퉁 부은 걸 보니 밤새 잠을 못 잔 모양이다."),
   ], [
-    C("들어와서 같이 먹자. 커피도 내려 줄게.", "weekend_plan", 5, 10, -5),
-    C("고마워. 근데 다음엔 미리 연락해 줘. 나도 준비하고 싶어.", "weekend_plan", 2, -10, -3),
-    R("우리 집 위치... 어떻게 알았어?", risky("weekend_plan"), -10, 5, 15),
+    // 아침에 다녀간 소율이는 오후 데이트 전에 집에 가서 다시 준비하고 나온다 (weekend_plan 의 첫 나레이션)
+    H(C("들어와서 같이 먹자. 커피도 내려 줄게.", "weekend_plan", 5, 10, -5), { flags: ["morning_visit", "breakfast"] }),
+    H(C("고마워. 근데 다음엔 미리 연락해 줘. 나도 준비하고 싶어.", "weekend_plan", 2, -10, -3), { flags: ["morning_visit"] }),
+    H(R("우리 집 위치... 어떻게 알았어?", risky("weekend_plan"), -10, 5, 15), { flags: ["morning_visit"] }),
   ], { clock: "12월 6일 토요일|09:00" }),
 
   company_event: ev("SAT · 토요일 오전", "street", [
@@ -298,6 +299,8 @@ const story = {
   // =========================================================
 
   weekend_plan: ev("SAT · 토요일 데이트", "plaza", [
+    N("아침을 같이 먹고 나서, 소율이는 데이트 준비를 하고 오겠다며 집에 다녀왔다.", { if: { hasFlags: ["breakfast"], lacksFlags: ["peek"] } }),
+    N("샌드위치만 건네고 돌아갔던 소율이는, 집에서 데이트 준비를 마치고 다시 나오기로 했다.", { if: { hasFlags: ["morning_visit"], lacksFlags: ["breakfast", "peek"] } }),
     N("토요일 오후 2시, 약속 장소인 지하철역 앞. 소율이는 핑크색 블라우스에 검은 점퍼스커트를 입고 있었다. 평소와 달리 머리도 곱게 묶었다.", { if: { lacksFlags: ["wearing:knit", "peek"] } }),
     S("shy", "오, 오늘 어때? 오빠 보려고 어제 새벽까지 옷 골랐어.", { if: { lacksFlags: ["wearing:knit", "peek"] } }),
     // 약속 장소에서 소율이가 내 폰을 본 뒤(peek_event): 이미 만나 있으니 만나는 장면 없이 이어 간다
@@ -388,7 +391,7 @@ const story = {
     C("안내 데스크에 가서 방송을 부탁한다.", "park_found", 3, 0, 0),
     C("소율이가 좋아하는 솜사탕 가게 앞에서 기다려 본다.", "park_found", 5, 0, -3),
     C("소율이 이름을 부르며 사방으로 찾아다닌다.", "park_found", 4, 0, -4),
-  ], { incident: true, clock: "12월 6일 토요일|15:20" }),
+  ], { incident: true, clock: "12월 6일 토요일|15:20", cast: "none" }), // 소율이가 사라진 장면 (화면에도 없고 AI 반응도 받지 않는다)
 
   park_found: ev("SAT · 놀이공원", "park", [
     N("한참 뒤, 관람차 앞에서 낯익은 양갈래 머리가 보였다. 소율이는 쪼그려 앉아 있었다."),

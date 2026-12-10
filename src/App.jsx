@@ -235,7 +235,8 @@ function App() {
     on: stormOn,
     stormKey: `${playId}-${currentId}-${lineNo}`,
     total: stormTotal,
-    onCover: () => phone.setSoyulUnread(stormTotal),
+    // 카톡 화면으로 보고 있는 메시지라 안 읽은 수에는 넣지 않는다
+    onCover: () => {},
     onFinish: advanceLine,
   });
 
@@ -275,10 +276,12 @@ function App() {
     if (inPerson && later.every((l) => l.date === clock.date)) return;
     deliver("soyul", later.map((l) => ({ who: "soyul", text: l.text, date: clock.date, time: clock.time })), {
       banner: !(withPhone && partner === "soyul"),
+      // 소율이와 카톡 중이면 바로 읽은 메시지
+      unread: !(isChat && partner === "soyul"),
     });
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLater([]);
-  }, [later, inPerson, clock.date, clock.time, deliver, ending, withPhone, partner]);
+  }, [later, inPerson, clock.date, clock.time, deliver, ending, withPhone, partner, isChat]);
 
 
   useEffect(() => { playRef.current = playId; }, [playId]);
