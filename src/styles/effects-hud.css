@@ -253,20 +253,25 @@
   .hud-tip { font-size: 12px; white-space: normal; max-width: 190px; }
 }
 
-/* 카톡 폭주 건너뛰기 (오른쪽 아래) */
+/* 카톡 폭주 건너뛰기 (오른쪽 아래, 게임의 핑크·보라 톤) */
 .storm-skip {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: 28px;
+  bottom: 40px;
   z-index: 60;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  padding: 9px 20px;
+  border: 1px solid rgba(255, 200, 235, 0.7);
   border-radius: 999px;
-  background: rgba(20, 8, 24, 0.72);
+  background: linear-gradient(135deg, rgba(255, 79, 163, 0.92), rgba(150, 80, 220, 0.92));
+  box-shadow: 0 0 16px rgba(255, 79, 163, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #fff;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   cursor: pointer;
-  backdrop-filter: blur(4px);
+  transition: transform 0.15s, box-shadow 0.15s;
 }
-.storm-skip:hover { background: rgba(60, 20, 60, 0.85); }
+.storm-skip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px rgba(255, 79, 163, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}

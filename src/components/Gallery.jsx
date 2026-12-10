@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ENDINGS } from "../data/endings";
 import { TITLES, titlesOf } from "../data/titles";
-import { BASE_OUTFIT, shopOutfits } from "../data/outfits";
+import { BASE_OUTFIT, OUTFITS, WARDROBE_SIZE } from "../data/outfits";
 
 function formatDate(iso) {
   try {
@@ -29,9 +29,14 @@ function Thumb({ ending }) {
   );
 }
 
-// 소율이의 옷장: 처음 입던 옷 + 선물할 수 있는 옷. 한 번이라도 선물한 옷만 그림이 보인다
+// 소율이의 옷장: 처음 입던 옷 + 선물할 수 있는 옷 (모두 WARDROBE_SIZE 칸).
+// 한 번이라도 선물한 옷만 그림이 보이고, 나머지 칸은 소율이의 검은 실루엣에 물음표로 보인다
 function Wardrobe({ records }) {
-  const list = [BASE_OUTFIT, ...shopOutfits()];
+  const known = [BASE_OUTFIT, ...OUTFITS];
+  const list = [
+    ...known,
+    ...Array.from({ length: Math.max(0, WARDROBE_SIZE - known.length) }, (_, i) => ({ id: `slot${i}` })),
+  ];
   const owned = (o) => o.id === BASE_OUTFIT.id || Boolean(records.outfits?.[o.id]);
   const count = list.filter(owned).length;
   return (
@@ -49,9 +54,12 @@ function Wardrobe({ records }) {
             </div>
           ) : (
             <div key={o.id} className="wardrobe-card locked">
-              <div className="wardrobe-thumb"><span>🔒</span></div>
+              <div className="wardrobe-thumb silhouette">
+                <img src="/characters/default.png" alt="" />
+                <span className="wardrobe-q" aria-hidden="true">?</span>
+              </div>
               <h3>???</h3>
-              <p>폰의 「선물하기」 앱이나 기념일에 옷을 선물해 보세요</p>
+              <p>폰의 「선물하기」 기능이나 기념일에 옷을 선물해 보세요</p>
             </div>
           )
         ))}

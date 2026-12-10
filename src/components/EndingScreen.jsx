@@ -8,6 +8,10 @@ import { ENDING_LOOK } from "../data/endings.js";
 function EndingScreen({ ending, stats, isNew, newTitle, onRestart, onGallery, onTitle }) {
   const look = ENDING_LOOK[ending.id] ?? ENDING_LOOK.normal;
   const [hasArt, setHasArt] = useState(true);
+  // 새 칭호를 얻었으면 크게 알려 준다 (닫을 수 있다)
+  // (칭호는 엔딩 화면이 뜬 직후에 기록되므로, 닫은 칭호만 기억해 두고 새 칭호가 오면 보여 준다)
+  const [closedTitle, setClosedTitle] = useState(null);
+  const titlePopup = Boolean(newTitle) && closedTitle !== newTitle;
 
   return (
     <div className="game ending-screen">
@@ -21,6 +25,18 @@ function EndingScreen({ ending, stats, isNew, newTitle, onRestart, onGallery, on
           />
         )}
       </Scene>
+
+      {titlePopup && (
+        <div className="title-popup-layer" role="dialog" aria-modal="true" aria-label="칭호 획득">
+          <div className="title-popup">
+            <div className="title-popup-medal" aria-hidden="true">🏅</div>
+            <p className="title-popup-head">칭호를 획득하였습니다!</p>
+            <strong className="title-popup-name">「{newTitle}」</strong>
+            <p className="title-popup-sub">엔딩 도감에서 모은 칭호를 다시 볼 수 있어요.</p>
+            <button className="restart" onClick={() => setClosedTitle(newTitle)} autoFocus>닫기</button>
+          </div>
+        </div>
+      )}
 
       <div className="panel ending-panel">
         {isNew && <span className="new-badge">NEW ENDING</span>}

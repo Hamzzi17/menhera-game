@@ -100,6 +100,7 @@ function App() {
   const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장 (글자, 또는 { text, photo })
   const [pendingPick, setPendingPick] = useState(null);     // 사진 선택지를 눌러 사진을 고르는 중 { choice, index }
   const [delivered, setDelivered] = useState([]);           // 이번 판에 받은 지연 씨·하윤이 등의 메시지 id (data/texts.js)
+  const [later, setLater] = useState([]);                   // 마주 보고 있을 때 보낸 사진·선물에 대한 소율이의 답장 (헤어진 뒤에 온다)
   const [gifted, setGifted] = useState([]);                 // 이번 판에 소율이에게 선물한 옷 id
   const [outfit, setOutfit] = useState(null);               // 입어 달라고 한 옷 { id, since: 그때까지 지나온 사건 수, date: 선물한 날 }
   const [playId, setPlayId] = useState(0);
@@ -135,6 +136,8 @@ function App() {
   // 소율이가 없는 장면(다른 사람과의 카톡·통화, 소율이가 화면에 없는 장면)에서는 AI 가 소율이 대사를 만들지 않는다
   // noAi: 반응 대사가 어색해지기 쉬운 사건 (예: 카톡 폭주 직후. 바로 다음 장면에서 소율이가 반응한다)
   const aiOn = aiMode && partner === "soyul" && (!current.cast || current.cast === "soyul") && !current.noAi;
+  // 소율이와 마주 보고 있는 장면 (카톡·전화가 아니고, 소율이가 화면에 있는 장면)
+  const inPerson = !withPhone && (!current.cast || current.cast === "soyul") && current.bg !== "darkroom" && !current.endingCheck;
 
   // 소율이가 지금 입고 있는 선물받은 옷: 선물한 뒤 외출 준비를 하고 나오는 장면(dressUp)이나 다음 날부터 입는다
   // (선택지에 대한 반응이 떠 있는 동안은 아직 그 사건 안이다: 100일 선물을 받은 그 자리에서 갈아입지 않도록)
@@ -151,7 +154,18 @@ function App() {
     ...(gifted.length ? ["gifted"] : []),
     ...(shopOutfits().every((o) => gifted.includes(o.id)) ? ["gift:all"] : []),
   ];
-  const lines = getLines(current, stats, viewFlags);
+  // 선물한 옷을 처음 입고 나온 장면: 옷 이야기를 첫 줄 뒤에 덧붙인다 (사건이 직접 다루면 outfitIntro: false)
+  //  - 마주 보는 장면: 나레이션 + 소율이의 말, 소율이와의 카톡(폭주 장면 제외): 소율이의 카톡
+  const baseLines = getLines(current, stats, viewFlags);
+  const soyulChat = isChat && partner === "soyul" && !baseLines.some((l) => l.fx === "storm");
+  const showsOutfit = inPerson || soyulChat;
+  const intro = worn && showsOutfit && current.outfitIntro !== false && !history.some((h) => h.outfit === worn)
+    ? outfitById(worn)?.intro
+    : null;
+  const introLines = !intro ? []
+    : inPerson ? [{ s: "나레이션", t: intro.note }, { s: "한소율", e: intro.line[0], t: intro.line[1] }]
+    : [{ s: "한소율", e: intro.chat[0], t: intro.chat[1] }];
+  const lines = introLines.length ? [baseLines[0], ...introLines, ...baseLines.slice(1)].filter(Boolean) : baseLines;
   // 조건(if)이 맞는 선택지만 보여 준다 (고른 선택지의 번호는 원래 목록의 번호)
   const shownChoices = (current.choices ?? [])
     .map((choice, index) => ({ choice, index }))
@@ -251,6 +265,18 @@ function App() {
     }
   }, [screen, ending, history, currentId, lineNo, stats, flags, delivered, deliver, clock.time, clock.date, withPhone]);
 
+  // 마주 보고 있을 때 보낸 사진·선물의 답장: 마주 보는 장면이 끝나면(또는 날짜가 바뀌면) 카톡으로 온다
+  useEffect(() => {
+    if (!later.length || ending) return;
+    if (inPerson && later.every((l) => l.date === clock.date)) return;
+    deliver("soyul", later.map((l) => ({ who: "soyul", text: l.text, date: clock.date, time: clock.time })), {
+      banner: !(withPhone && partner === "soyul"),
+    });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLater([]);
+  }, [later, inPerson, clock.date, clock.time, deliver, ending, withPhone, partner]);
+
+
   useEffect(() => { playRef.current = playId; }, [playId]);
 
   // 메시지 앱에서 답장했다: 숨은 수치가 바뀌고, 잠시 뒤 상대가 답한다
@@ -329,6 +355,7 @@ function App() {
     setDelivered([]);
     setGifted([]);
     setOutfit(null);
+    setLater([]);
     setKidnapsBefore(records.endings.kidnap?.count ?? 0);
     resetPlayUi();
     setPlayId((id) => id + 1);
@@ -377,7 +404,7 @@ function App() {
     }
     // 다음 사건 (끼어드는 사건이 있으면 그쪽이 먼저: engine.routeTo)
     const nextId = routeTo(story, choice.next, newStats, newFlags);
-    const newHistory = [...history, { event: currentId, index, text: choice.text, ...(worn ? { outfit: worn } : {}) }];
+    const newHistory = [...history, { event: currentId, index, text: choice.text, ...(worn && showsOutfit ? { outfit: worn } : {}) }];
 
     showGauge(stats, newStats);
     setStats(newStats);
@@ -509,6 +536,12 @@ function App() {
     phone.close();
   }
 
+  // 폰으로 보낸 사진·선물에 대한 소율이의 답장: 떨어져 있으면 바로, 마주 보고 있으면 헤어진 뒤에
+  function replySoyul(text, at) {
+    if (inPerson) setLater((prev) => [...prev, { text, date: at.date }]);
+    else setTimeout(() => phone.addSoyulMessages([{ who: "soyul", text, ...at }]), TIMING.chatSendMs);
+  }
+
   // 폰에서 아무 때나 소율이에게 사진을 보낸다 (카톡·전화 장면이 아닐 때)
   function sendPhoto(id) {
     const photo = photoById(id);
@@ -529,7 +562,7 @@ function App() {
 
     const sentBefore = flags.includes(SENT_FLAG(id));
     const text = sentBefore ? "ㅋㅋ 이 사진 아까 보내 줬잖아~ 오빠 사진 보내는 거 재밌어?" : photo.reply;
-    setTimeout(() => phone.addSoyulMessages([{ who: "soyul", text, ...at }]), TIMING.chatSendMs);
+    replySoyul(text, at);
 
     if (sentBefore) return;
     setFlags((prev) => [...prev, SENT_FLAG(id)]);
@@ -549,7 +582,7 @@ function App() {
     const first = !gifted.includes(id);
     phone.addSoyulMessages([{ who: "me", text: first ? `🎁 「${item.name}」 선물을 보냈어요` : `오늘은 「${item.name}」 입어 줄래?`, ...at }]);
     const reply = first ? item.reply : "오빠가 골라 준 옷이니까 당연하지~ 다음에 만날 때 입고 갈게♡";
-    setTimeout(() => phone.addSoyulMessages([{ who: "soyul", text: reply, ...at }]), TIMING.chatSendMs);
+    replySoyul(reply, at);
     setOutfit({ id, since: history.length, date: clock.date });
 
     if (!first) return;
@@ -835,7 +868,7 @@ function App() {
       {/* 집착 폭주: 플레이 화면 전체를 덮는다 */}
       {storm.cover && <BubbleStorm texts={curLine?.cover ?? curLine?.storm} />}
       {stormOn && (
-        <button className="storm-skip" onClick={storm.skip}>건너뛰기 ⏭</button>
+        <button className="storm-skip" onClick={storm.skip} aria-label="건너뛰기">SKIP ▸▸</button>
       )}
 
       {menuOpen && (

@@ -443,8 +443,15 @@
   background: rgba(30, 10, 40, 0.6);
   text-align: center;
 }
-.wardrobe-card h3 { margin: 8px 0 4px; font-size: 14px; }
-.wardrobe-card p { margin: 0; font-size: 12px; opacity: 0.75; }
+.wardrobe-card h3 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.wardrobe-card p { margin: 0; font-size: 12px; opacity: 0.75; word-break: keep-all; }
 .wardrobe-thumb {
   display: flex;
   align-items: center;
@@ -455,5 +462,49 @@
   background: radial-gradient(circle at 50% 35%, rgba(255, 79, 163, 0.25), rgba(20, 6, 30, 0.9));
 }
 .wardrobe-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.wardrobe-thumb span { font-size: 36px; }
-.wardrobe-card.locked { opacity: 0.6; }
+.wardrobe-thumb { position: relative; }
+/* 아직 못 모은 옷: 소율이 실루엣을 검게, 가운데에 흰 물음표 */
+.wardrobe-thumb.silhouette img { filter: brightness(0); opacity: 0.85; }
+.wardrobe-q {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 64px;
+  font-weight: 900;
+  text-shadow: 0 0 14px rgba(255, 79, 163, 0.7);
+}
+.wardrobe-card.locked h3, .wardrobe-card.locked p { opacity: 0.7; }
+
+/* 칭호 획득 팝업 (엔딩 화면) */
+.title-popup-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 2, 16, 0.72);
+  backdrop-filter: blur(3px);
+  animation: title-popup-fade 0.3s ease-out;
+}
+.title-popup {
+  width: min(360px, 100%);
+  padding: 26px 22px 22px;
+  border: 1px solid rgba(255, 200, 235, 0.6);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(70, 20, 70, 0.97), rgba(30, 8, 40, 0.97));
+  box-shadow: 0 0 40px rgba(255, 79, 163, 0.45);
+  text-align: center;
+  color: #fff;
+  animation: title-popup-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.title-popup-medal { font-size: 56px; line-height: 1; filter: drop-shadow(0 0 12px rgba(255, 220, 120, 0.8)); }
+.title-popup-head { margin: 12px 0 6px; font-size: 15px; letter-spacing: 0.06em; color: #ffd1ea; }
+.title-popup-name { display: block; margin-bottom: 10px; font-size: 24px; word-break: keep-all; }
+.title-popup-sub { margin: 0 0 18px; font-size: 12px; opacity: 0.7; }
+@keyframes title-popup-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes title-popup-pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
