@@ -5,6 +5,7 @@
 //   public/characters/outfits/<id>/<표정>.png      (있으면) 표정별 그림 (shy·angry 가 있으면 cute·lovesick·annoyed 도 그것을 쓴다)
 //
 //   ready    준비된 옷만 앱에 보인다
+//   thumb    (있으면) 「소율이의 옷장」에 보일 그림
 //   wornArt  false 면 입은 그림이 아직 없다: 입어도 소율이 기본 그림으로 보이고, 옷장에는 선물하기 앱의 옷 그림이 보인다
 //   reply    선물을 받은 소율이의 답장, delta: 처음 선물했을 때 바뀌는 수치
 //
@@ -31,6 +32,7 @@ export const OUTFITS = [
     name: "리본 블라우스 & 프릴 스커트",
     desc: "핑크 블라우스에 검은 프릴 스커트",
     ready: true,
+    thumb: "/characters/outfits/jirai/angry.png", // 옷장에서는 옷이 잘 보이는 그림으로
     intro: {
       note: "소율이는 내가 선물한 핑크 블라우스에 검은 프릴 스커트를 입고 있었다.",
       line: ["shy", "오빠가 선물해 준 옷 입고 왔어! 리본도 맞춰 달았다? 오빠 눈에 제일 예뻐 보였으면 좋겠어."],
