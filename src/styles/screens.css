@@ -59,23 +59,30 @@
   filter: drop-shadow(0 0 12px rgba(255, 79, 163, 0.7));
 }
 
-/* 버튼 줄: 버튼마다 같은 너비의 칸을 주고 가운데에 모은다 (간격은 여백 단위 4·8·12·16·24 중 12) */
+/* 버튼 줄: 버튼은 글자에 맞는 크기로 가운데에 모은다 (간격은 여백 단위 4·8·12·16·24 중 12, 좁은 화면 8) */
 .title-actions,
 .ending-actions,
 .gallery-actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 168px);
+  display: flex;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
-.title-actions > button,
-.ending-actions > button,
-.gallery-actions > button {
+/* 엔딩의 세 버튼만 서로 같은 크기: 가장 긴 글자에 맞춘 칸 세 개 (줄 너비는 버튼만큼만) */
+.ending-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.ending-actions > button {
   width: 100%;
-  padding-left: 8px;
-  padding-right: 8px;
+  padding-left: 16px;
+  padding-right: 16px;
   white-space: nowrap;
 }
 
@@ -83,9 +90,7 @@
   .title-actions,
   .ending-actions,
   .gallery-actions { gap: 8px; }
-  .title-actions > button,
-  .ending-actions > button,
-  .gallery-actions > button { font-size: 14px; }
+  .ending-actions > button { font-size: 14px; padding-left: 14px; padding-right: 14px; }
 }
 
 .ai-toggle {
