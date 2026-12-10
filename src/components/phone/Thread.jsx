@@ -52,7 +52,8 @@ function useStickToBottom(bodyRef, innerRef) {
 }
 
 // onAttach 가 있으면 입력창 왼쪽 + 버튼으로 사진을 보낼 수 있다
-function Thread({ contactId, items, freshIndex = -1, date, onBack, onTap, onAttach }) {
+// replies 가 있으면 입력창 자리에 답장 선택지를 보여 준다 (지연 씨·하윤이의 메시지)
+function Thread({ contactId, items, freshIndex = -1, date, onBack, onTap, onAttach, replies, onReply }) {
   const contact = CONTACTS[contactId] ?? CONTACTS.soyul;
   const bodyRef = useRef(null);
   const innerRef = useRef(null);
@@ -99,12 +100,20 @@ function Thread({ contactId, items, freshIndex = -1, date, onBack, onTap, onAtta
         </div>
       </div>
 
+      {replies?.length ? (
+        <div className="thread-replies">
+          {replies.map((r, i) => (
+            <button key={i} onClick={(e) => { e.stopPropagation(); onReply(i); }}>{r.text}</button>
+          ))}
+        </div>
+      ) : (
       <div className="thread-input">
         {onAttach
           ? <button className="plus on" onClick={(e) => { e.stopPropagation(); onAttach(); }} aria-label="사진 보내기">+</button>
           : <span className="plus">+</span>}
         <span className="field">{onAttach ? "+ 를 눌러 사진 보내기" : "iMessage"}</span>
       </div>
+      )}
     </div>
   );
 }

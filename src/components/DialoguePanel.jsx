@@ -13,6 +13,7 @@ function DialoguePanel({
   folded,          // 접혀 있으면 작은 "대사 다시 보기" 버튼만 보인다
   onUnfold,
   hint,            // 'continue' | 'sending' | 'ring' | null
+  caller,          // 전화한 사람이 소율이가 아니면 그 이름
   onContinue,
 }) {
   const sceneReaction = reaction && !reaction.chat ? reaction : null;
@@ -49,7 +50,7 @@ function DialoguePanel({
         <button className="chat-hint" onClick={onContinue}>▼ 눌러서 계속</button>
       )}
       {hint === "sending" && <div className="chat-hint static">전송 중…</div>}
-      {hint === "ring" && <div className="chat-hint static">📞 소율이에게서 전화가 왔다. (폰에서 버튼을 눌러 전화를 수락/거절해주세요.)</div>}
+      {hint === "ring" && <div className="chat-hint static">📞 {caller ?? "소율이"}에게서 전화가 왔다. (폰에서 버튼을 눌러 전화를 {caller ? "받아" : "수락/거절해"}주세요.)</div>}
     </div>
   );
 }

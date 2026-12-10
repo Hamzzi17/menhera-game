@@ -17,10 +17,11 @@ import { PhotosApp, PhotoPicker } from "./Photos";
 //   BrowsePhone  플레이어가 직접 연 폰: 홈 → 메시지 / 전화 / 메모 / 사진
 //                initial 이 "pick" 이면 사진 고르기 화면으로 바로 연다 (소율이가 사진을 보내 달라고 할 때)
 
-export function ChatPhone({ clock, items, freshIndex, onTap }) {
+// contactId: 카톡 상대 (기본 소율이)
+export function ChatPhone({ clock, contactId = "soyul", items, freshIndex, onTap }) {
   return (
     <PhoneFrame layer="chat" time={clock.time}>
-      <Thread contactId="soyul" items={items} freshIndex={freshIndex} date={clock.date} onTap={onTap} />
+      <Thread contactId={contactId} items={items} freshIndex={freshIndex} date={clock.date} onTap={onTap} />
     </PhoneFrame>
   );
 }
@@ -33,8 +34,8 @@ export function NotifyPhone({ clock, notif, onOpen }) {
   );
 }
 
-export function CallPhone({ clock, phase, canDecline, ringKey, onAccept, onDecline, subtitle }) {
-  const contact = CONTACTS.soyul;
+export function CallPhone({ clock, contactId = "soyul", phase, canDecline, ringKey, onAccept, onDecline, subtitle }) {
+  const contact = CONTACTS[contactId] ?? CONTACTS.soyul;
 
   // 거절하면 부재중 알림이 뜬 잠금 화면으로 돌아간다
   const screen = phase === "lock"
@@ -63,9 +64,10 @@ export function CallPhone({ clock, phase, canDecline, ringKey, onAccept, onDecli
 // photos: 사진첩에 보이는 사진들
 // onSendPhoto(id): 소율이 대화방에서 사진을 보낼 수 있을 때만 준다 (카톡·전화 장면 중에는 없음)
 // onPick(id) / onCancelPick: 사진 고르기 화면으로 열었을 때
+// pending: 대화방별로 지금 답장할 수 있는 메시지 { jiyeon: 메시지, … }, onReply(who, 답장 번호)
 export function BrowsePhone({
-  clock, initial, threads, unread, calls, photos,
-  onReadThread, onReadCalls, onSendPhoto, onPick, onCancelPick, onClose,
+  clock, initial, threads, unread, calls, photos, pending = {},
+  onReadThread, onReadCalls, onSendPhoto, onPick, onCancelPick, onReply, onClose,
 }) {
   // 어느 앱을 보고 있는지: home | messages | thread:<id> | calls | notes | note | photos | pick | attach
   const [app, setApp] = useState(initial ?? "home");
@@ -107,6 +109,8 @@ export function BrowsePhone({
         items={threads[id] ?? []}
         onBack={() => setApp("messages")}
         onAttach={id === "soyul" && onSendPhoto ? () => setApp("attach") : undefined}
+        replies={onReply ? pending[id]?.replies : undefined}
+        onReply={(i) => onReply(id, i)}
       />
     );
   } else if (app === "calls") {

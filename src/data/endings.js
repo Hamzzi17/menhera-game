@@ -28,6 +28,44 @@ export const ENDINGS = [
     text: "내 사진첩에는 이제 소율이 사진만 남아 있다. 지운 기억은 없는데, 지워진 것들이 있다. 소율이는 매일 밤 내 폰을 확인하고 다정하게 말한다. '오빠 사진첩, 이제 예쁘다~'",
     hint: "보내면 안 되는 사진도 있다…?",
   },
+  // ---- 지연 · 하윤 루트 (메시지 앱에서 두 사람에게 답장한 결과. story.js 의 루트 장면에서 바로 간다) ----
+  {
+    id: "office",
+    forced: true,
+    title: "💼 Bitter Ending: 사내 연애",
+    text: "지연 씨와 사귀게 됐다. 지연 씨는 다정하고, 답장이 늦어도 서운해하지 않는다. 그게 가끔은 이상하게 허전하다. 그리고 가끔, 회사 앞 편의점 유리창 너머로 익숙한 양갈래 머리가 보이는 것 같다.",
+    hint: "회사 동료의 카톡에 자꾸 다정하게 답한다면…?",
+  },
+  {
+    id: "allhands",
+    forced: true,
+    title: "📣 Bad Ending: 전사 공지",
+    text: "아침 9시 2분, 회사 전체 메일로 나와 지연 씨의 카톡 캡처 47장이 발송되었다. 보낸 사람은 내 계정. 내 비밀번호를 아는 사람은 한 명뿐이다. 소율이가 웃으며 묻는다. '오빠, 오늘 회사에서 인기 많았지?'",
+    hint: "들키지 않았다고 생각했겠지만…?",
+  },
+  {
+    // 히든: 지연 루트에서 헤어지자고 했는데, 소율이가 놓아줄 수 없을 만큼 집착했거나 서운함이 쌓였을 때
+    id: "pinky",
+    forced: true,
+    hidden: true,
+    title: "🤙 Hidden Ending: 약속해",
+    text: "지연 씨는 다음 날 아무 일 없었다는 듯 출근했다. 하지만 다시는 내 눈을 마주치지 않는다. 메신저에서 그 이름은 사라졌고, 소율이는 매일 밤 새끼손가락 이모티콘을 보낸다. '오빠, 약속 잊지 않았지?'",
+    hint: "새벽 2시, 도와 달라는 카톡이 온다면…?",
+  },
+  {
+    id: "sea",
+    forced: true,
+    title: "🌊 Bitter Ending: 다시, 바다",
+    text: "하윤이와 다시 만나기로 했다. 이번엔 연락도 잘하고, 서운하면 서운하다고 말하기로. 그런데 매일 밤 11시 2분이면 모르는 번호로 문자가 온다. '오빠 뭐해?' 하윤이의 답장이 조금만 늦어도 나는 휴대폰을 확인한다. 언제부터 내가 이렇게 됐을까.",
+    hint: "전 여자친구가 옛날 얘기를 꺼낸다면…?",
+  },
+  {
+    id: "nonumber",
+    forced: true,
+    title: "🥀 Bad Ending: 없는 번호입니다",
+    text: "바닷가에 하윤이는 없었다. 전화를 걸자 '지금 거신 번호는 없는 번호입니다.' 등 뒤에서 소율이가 웃는다. '그 사람 이민 갔대~ 번호도 바꿨고. 이제 오빠한텐 소율이밖에 없지?'",
+    hint: "소율이가 다 알고 있는데도 바다로 간다면…?",
+  },
   {
     id: "friends",
     when: { affectionGte: 50, obsessionLte: 10, anxietyLte: 35 },
@@ -127,6 +165,12 @@ export const ENDING_LOOK = {
   kidnap:      { bg: "darkroom",   face: "lovesick", blackout: true },
   addicted:    { bg: "darkroom",   face: "happy" },
   erased:      { bg: "night",      face: "yandere" },
+  // cast: 엔딩 화면에 소율이 대신 보여 줄 사람 (그림이 없으면 배경만)
+  office:      { bg: "office",     face: "normal", cast: "jiyeon" },
+  allhands:    { bg: "office",     face: "happy" },
+  pinky:       { bg: "night",      face: "cute" },
+  sea:         { bg: "sea",        face: "normal", cast: "hayoon" },
+  nonumber:    { bg: "sea",        face: "lovesick" },
   true:        { bg: "festival",   face: "happy" },
   promise:     { bg: "photo",      face: "cute" },
   captive:     { bg: "room",       face: "yandere" },

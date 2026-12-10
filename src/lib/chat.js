@@ -29,28 +29,30 @@ export const stormItems = (line) =>
 
 
 // 대사 한 줄 → 카톡 말풍선들 (나레이션은 카톡에 넣지 않고 대사창에서 보여 준다)
-export function itemsOf(line, stats) {
+// who: 대화 상대 (보통 소율이. 지연 씨와의 카톡 장면이면 "jiyeon")
+export function itemsOf(line, stats, who = "soyul") {
   if (line.s === "나레이션") return [];
   if (line.fx === "storm") return stormItems(line);
-  return [{ who: "soyul", text: lineText(line, stats), ...(line.time ? { time: line.time } : {}) }];
+  return [{ who, text: lineText(line, stats), ...(line.time ? { time: line.time } : {}) }];
 }
 
 
 // 지금 화면에 그릴 말풍선 목록과, "입력 중…" 효과를 줄 마지막 말풍선의 위치
-export function buildChatItems({ lines, lineNo, stats, storm, sending, reaction, soyulThread, clock }) {
+// soyulThread: 대화 상대와의 지난 대화 (who 가 소율이가 아니면 그 사람과의 대화)
+export function buildChatItems({ lines, lineNo, stats, storm, sending, reaction, soyulThread, clock, who = "soyul" }) {
   const live = [];
 
   lines.slice(0, lineNo + 1).forEach((line, i) => {
     if (line.fx === "storm" && i === lineNo && storm.on) {
       live.push(...stormItems(line).slice(0, storm.count));
     } else {
-      live.push(...itemsOf(line, stats));
+      live.push(...itemsOf(line, stats, who));
     }
   });
 
   const tail = [...live];
   if (sending) tail.push(typeof sending === "string" ? { who: "me", text: sending } : { who: "me", ...sending });
-  if (reaction?.chat && !reaction.loading) tail.push({ who: "soyul", text: reaction.text });
+  if (reaction?.chat && !reaction.loading) tail.push({ who, text: reaction.text });
 
   // 날짜가 바뀌면 전날 대화는 보이지 않고, 오늘 대화부터 보인다
   const today = soyulThread.filter((m) => m.date === clock.date);

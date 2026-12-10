@@ -20,7 +20,12 @@ import { addMinutes } from "../lib/clock.js";
 //   incident  돌발 사건 연출
 //   mode      "chat"(카톡 화면) / "call"(전화 화면). 없으면 일반 장면
 //   clock     "날짜|시각" — 폰 화면과 말풍선 시각에 쓴다 (모든 사건에 필요)
-//   notify    일반 장면 중 폰에 문자가 도착: { at: 몇 번째 대사에서, who, text }
+//   detour    이 사건에 오기 전에 끼어드는 사건: [{ if: 조건, to: 사건 id }] (engine.routeTo)
+//   cast      화면에 있는 사람: 기본은 소율이. "jiyeon" / "hayoon" / "none"(아무도 없음)
+//   with      카톡·전화 상대 (기본 소율이). 소율이가 아닌 사람과의 장면은 AI 반응을 쓰지 않는다
+//
+// 다른 사람(지연 씨·하윤이)에게서 오는 메시지와 답장은 data/texts.js 에 있다.
+// 선택지에 숨은 수치(jiyeon / hayoon / suspicion)나 flags: [...] 를 더할 때는 H(선택지, { … }) 를 쓴다.
 
 const N = (t, o = {}) => ({ s: "나레이션", t, ...o });
 const S = (e, t, o = {}) => ({ s: "한소율", e, t, ...o });
@@ -68,6 +73,27 @@ const P = (text, options) => {
   return { ...first, text, photo: options };
 };
 
+// 선택지에 숨은 수치·여러 flag 를 더한다: H(C(...), { jiyeon: 10, suspicion: -5, flags: ["a", "b"] })
+const H = (choice, extra) => ({ ...choice, ...extra });
+
+// 100일 저녁 다음: 하윤이가 보낸 바다에 마음이 흔들렸으면 먼저 그 장면으로
+const ANNIV_AFTER = br([
+  { if: { affectionGte: 85, anxietyLte: 25 }, to: "confession_event" },
+  { if: { obsessionGte: 60 }, to: "sick_event" },
+], "late_night_event");
+const ANNIV_NEXT = br([
+  { if: { hasFlags: ["hayoon_sea"], hayoonGte: 50, lacksFlags: ["hayoon_line"] }, to: "sea_choice_event" },
+  ...ANNIV_AFTER.branches,
+], ANNIV_AFTER.default);
+
+// 지연 루트에서 소율이에게 헤어지자고 한 뒤:
+// 집착이 아주 높거나 서운함이 많이 쌓였으면 히든 「약속해」, 소율이가 많이 눈치챘으면 「전사 공지」, 아니면 「사내 연애」
+const BREAKUP_NEXT = br([
+  { if: { obsessionGte: 70 }, to: "sos_event" },
+  { if: { hasFlags: ["strike3"] }, to: "sos_event" },
+  { if: { suspicionGte: 50 }, to: "allhands_event" },
+], "office_event");
+
 // 카톡 폭주 문구 (말풍선이 하나씩 쌓이다가 화면을 뒤덮는다)
 const WHERE_STORM = [
   "오빠 뭐해?", "오빠 어디야?", "오빠 왜 내 카톡 안 읽어?", "오빠 바빠?",
@@ -90,6 +116,11 @@ const NIGHT_GAPS = [10, 5, 3, 1, 0, 0, 1, 0, 0];
 const NIGHT_STORM = [
   "오빠 뭐해?", "오빠 자?", "오빠 나 심심해...", "뭐해...?", "오빠?",
   "왜 내 연락 안 봐...?", "어디야?", "답장해 줘", "아니야 미안해...", "나 싫어진 거 아니지...?",
+];
+// 지연 씨·하윤이와의 연락을 눈치챈 밤
+const SUSPECT_NIGHT_STORM = [
+  "오빠 뭐해?", "오빠 자?", "지금 누구랑 카톡해?", "지연 씨?", "아니면 하윤 씨?",
+  "왜 나한테만 답장이 늦어...?", "어디야?", "내가 다 보고 있는 거 알지?", "아니야 미안해...", "나 싫어진 거 아니지...?",
 ];
 const SICK_NIGHT_STORM = [
   "오빠 뭐해?", "오빠 자?", "많이 아파?", "약은 먹었어?", "뭐해...?",
@@ -269,7 +300,12 @@ const story = {
     C("🐱 고양이 카페에 가자.", "cafe_event", 4, 0, -3),
     C("🎬 영화 보러 가자.", "movie_event", 3, 0, 0, "movie"),
     C("🎢 놀이공원에 가자.", "park_event", 5, 0, 0),
-  ], { clock: "12월 6일 토요일|14:00", places: ["고양이 카페", "영화관", "놀이공원"] }),
+  ], {
+    clock: "12월 6일 토요일|14:00",
+    places: ["고양이 카페", "영화관", "놀이공원"],
+    // 지연 씨에게 다정하게 답한 걸 소율이가 봤다
+    detour: [{ if: { suspicionGte: 10, lacksFlags: ["peek"] }, to: "peek_event" }],
+  }),
 
   // ---- 고양이 카페 ----
   cafe_event: ev("SAT · 고양이 카페", "cafe", [
@@ -304,7 +340,7 @@ const story = {
     C("무음으로 바꾸고 주머니에 넣는다.", "movie_incident", 2, 0, 3),
     R("화면을 확인한다.", risky("movie_incident"), -5, 5, 12),
     C("\"회사 단톡이야.\" 소율이에게 먼저 보여 준다.", "movie_incident", 4, 8, -5),
-  ], { notify: { at: 2, who: "jiyeon", text: "다음 주 팀 회식 참석 체크해야 해서요~ 오실 거죠? 🙂" }, clock: "12월 6일 토요일|15:00" }),
+  ], { clock: "12월 6일 토요일|15:00" }), // 2번째 대사에서 지연 씨의 카톡이 온다 (texts.js 의 j3)
 
   movie_incident: ev("SAT · 영화관", "movie", [
     N("영화는 클라이맥스였다. 그런데 소율이가 내 소매를 꼭 잡았다."),
@@ -380,7 +416,11 @@ const story = {
     C("둘이 손으로 하트를 만든다.", "ex_event", 5, 0, -3, "photo"),
     C("소율이 볼에 살짝 뽀뽀한다.", "ex_event", 8, 0, -4, "photo"),
     C("서로 얼굴을 가리고 장난을 친다.", "ex_event", 2, -3, -2),
-  ], { clock: "12월 10일 수요일|18:40" }),
+  ], {
+    clock: "12월 10일 수요일|18:40",
+    // 지연 루트: 화요일 야근을 약속했고 충분히 가까워졌으면, 수요일 전에 야근 장면이 끼어든다
+    detour: [{ if: { hasFlags: ["overtime"], jiyeonGte: 40, lacksFlags: ["jiyeon_line", "j_seen"] }, to: "overtime_event" }],
+  }),
 
   ex_event: ev("WED · 수요일 퇴근 후", "photo", [
     N("촬영이 끝나고 사진이 나오기를 기다리는데, 부스 옆에서 익숙한 목소리가 들렸다."),
@@ -393,7 +433,7 @@ const story = {
     C("가볍게 인사하고 소율이에게 \"사진 나왔다, 보자!\"", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), 2, -3, -3),
     // 전 여자친구와 반갑게 이야기하는 건 특히 위험하다 (문턱이 더 낮다)
     // 전 여자친구 앞이라 소율이는 그 자리에선 참는다 (서운함은 쌓이지만 바로 납치하지는 않는다)
-    R("하윤과 반갑게 근황을 묻는다.", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), -20, 10, 25),
+    H(R("하윤과 반갑게 근황을 묻는다.", br([{ if: { anxietyGte: 55 }, to: "rain_event" }], "friends_event"), -20, 10, 25), { hayoon: 10 }),
   ], { incident: true, clock: "12월 10일 수요일|19:10" }),
 
   // 불안이 높을 때: 비 오는 밤
@@ -434,10 +474,7 @@ const story = {
     }),
     N("작은 상자 안에는 소율이를 닮은 손바느질 인형 키링이 들어 있었다."),
   ], (() => {
-    const to = br([
-      { if: { affectionGte: 85, anxietyLte: 25 }, to: "confession_event" },
-      { if: { obsessionGte: 60 }, to: "sick_event" },
-    ], "late_night_event");
+    const to = ANNIV_NEXT;
     return [
       C("고마워. 가방에 달고 다닐게.", to, 8, 0, -5),
       // 선물을 은근히 거절하는 선택이라 소율이를 서운하게 한다
@@ -445,7 +482,15 @@ const story = {
       // 100일까지 잊을 만큼 마음이 식었으면(호감 35 미만) 붙잡지 않고 놓아 버린다
       R("...100일이었구나. 미안, 깜빡했어.", risky(to, KIDNAP_IF.map((c) => ({ ...c, affectionGte: 35 }))), -20, 5, 25),
     ];
-  })(), { clock: "12월 14일 일요일|18:00" }),
+  })(), {
+    clock: "12월 14일 일요일|18:00",
+    detour: [
+      // 하윤이와 통화하기로 했으면 100일 전날 밤의 통화가 먼저
+      { if: { hasFlags: ["hayoon_call"], lacksFlags: ["h_called", "hayoon_line"] }, to: "hayoon_call_event" },
+      // 소율이가 많이 눈치챘으면, 100일 선물 대신 캡처 앨범
+      { if: { suspicionGte: 40, lacksFlags: ["album"] }, to: "album_event" },
+    ],
+  }),
 
   // 호감도가 높고 불안이 낮을 때만 등장
   confession_event: ev("SUN · 100일", "restaurant", [
@@ -472,8 +517,9 @@ const story = {
   late_night_event: ev("MON · 밤", "night", [
     N("샤워를 마치고 나오니 휴대폰 화면에 카톡 알림이 가득 쌓여 있었다.", { if: { anxietyGte: 30 } }),
     // 아픈 날(감기 사건을 겪은 날)에는 걱정과 의심이 섞인다
-    S("sad", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, SICK_NIGHT_STORM), cover: SICK_NIGHT_STORM, if: { anxietyGte: 30, hasFlags: ["sick"] } }),
-    S("sad", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, NIGHT_STORM), cover: NIGHT_STORM, if: { anxietyGte: 30, lacksFlags: ["sick"] } }),
+    S("sad", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, SICK_NIGHT_STORM), cover: SICK_NIGHT_STORM, if: { anxietyGte: 30, suspicionLte: 39, hasFlags: ["sick"] } }),
+    S("sad", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, NIGHT_STORM), cover: NIGHT_STORM, if: { anxietyGte: 30, suspicionLte: 39, lacksFlags: ["sick"] } }),
+    S("yandere", "오빠 뭐해?", { fx: "storm", storm: timeline("22:41", NIGHT_GAPS, SUSPECT_NIGHT_STORM), cover: SUSPECT_NIGHT_STORM, if: { anxietyGte: 30, suspicionGte: 40 } }),
     N("하루가 끝나가는 밤. 휴대폰이 짧게 울렸다.", { if: { anxietyLte: 29 } }),
     S("cute", "오빠... 자?"),
     S("cute", "나는 아직 안 자...", {
@@ -485,6 +531,185 @@ const story = {
     C("나도 아직 안 잤어. 조금 더 얘기할까?", "check_ending", 8, 0, -4),
     R("이제 자자. 내일 얘기하면 안 될까?", risky("check_ending"), -8, 5, 20),
   ], { clock: "12월 15일 월요일|23:02", mode: "chat" }),
+
+
+  // =========================================================
+  // 지연 · 하윤 루트 (메시지 앱에서 두 사람에게 직접 답장한 결과)
+  // 메시지와 답장: data/texts.js. 여기는 그 결과로 끼어드는 장면들이다.
+  // =========================================================
+
+  // ---- 소율이가 내 폰을 봤다 (weekend_plan 의 detour) ----
+  peek_event: ev("SAT · 토요일 데이트", "plaza", [
+    N("약속 장소. 잠깐 화장실에 다녀오니, 벤치에 두고 간 내 휴대폰을 소율이가 들고 있었다.", { e: "normal" }),
+    S("happy", "오빠 폰 계속 울리길래~ 내가 대신 봐 줬어."),
+    S("yandere", "근데 오빠, '지연 씨 덕분에 살았어요ㅎㅎ'... 이건 뭐야? 'ㅎㅎ'는 왜 붙여? 나한테는 'ㅇㅇ'만 보내면서.", { if: { hasFlags: ["j_warm1"] } }),
+    S("yandere", "회의 시간에 졸았던 것도 지연 씨는 알고, 나는 몰랐네?", { if: { hasFlags: ["j_warm1"] } }),
+    S("sad", "...지연 씨랑은 카톡 자주 해?", { if: { lacksFlags: ["j_warm1"] } }),
+  ], [
+    H(C("\"같은 팀 동료야. 회사 얘기한 거야.\"", "weekend_plan", 0, 5, 5), { suspicion: -5, flags: ["peek"] }),
+    H(R("\"내 폰을 왜 마음대로 봐? 그건 선 넘은 거야.\"", risky("weekend_plan"), -10, 5, 15), { suspicion: 10, flags: ["peek"] }),
+    H(C("\"신경 쓰였구나. 앞으로 지연 씨랑은 회사에서만 얘기할게.\"", "weekend_plan", 3, 10, -8), { suspicion: -15, jiyeon: -10, flags: ["peek"] }),
+  ], { clock: "12월 6일 토요일|13:50" }),
+
+  // ---- 지연 루트: 화요일 야근 (photo_event 의 detour) ----
+  overtime_event: ev("TUE · 화요일 야근", "office", [
+    N("화요일 밤. 발표 준비를 마치고 나니 사무실에는 지연 씨와 나 둘만 남아 있었다."),
+    X("지연", "happy", "다 끝났다~ 대리님 덕분에 생각보다 일찍 끝났어요."),
+    X("지연", "shy", "...저, 근데요. 이런 말 해도 될지 모르겠는데요."),
+    N("그때 휴대폰 화면이 켜졌다. 소율이였다."),
+    N("「오빠 아직 회사야? 불 켜진 창문 보여. 3층 맞지?」"),
+  ], [
+    H(C("지연 씨의 말을 끝까지 듣는다.", "confess_event", -3, 0, 10), { jiyeon: 15, suspicion: 15, flags: ["j_seen"] }),
+    H(C("\"잠깐만요.\" 소율이에게 답장한다. \"응, 이제 나가.\"", "photo_event", 3, 5, -5), { suspicion: 5, flags: ["j_seen"] }),
+    H(C("\"지연 씨, 늦었어요. 내일 얘기해요.\" 하고 먼저 나간다.", "photo_event", 2, 0, -3), { jiyeon: -10, flags: ["j_seen", "jiyeon_line"] }),
+  ], { clock: "12월 9일 화요일|21:40", cast: "jiyeon" }),
+
+  confess_event: ev("TUE · 화요일 야근", "office", [
+    X("지연", "shy", "대리님 좋아해요. 여자친구 있으신 거 알아요. 그래서 그냥... 말만 하고 싶었어요."),
+    X("지연", "sad", "대답 안 하셔도 돼요. 내일부터는 원래대로 할게요."),
+    N("휴대폰이 다시 울렸다. 이번에는 멈추지 않았다."),
+  ], [
+    H(C("\"...저도 지연 씨가 좋아요. 소율이랑은 정리할게요.\"", "breakup_event", -10, 0, 10), { jiyeon: 20, flags: ["jiyeon_route"] }),
+    H(C("\"고마워요. 그래도 저는 여자친구가 있어요.\"", "photo_event", 3, 0, 0), { jiyeon: -20, flags: ["jiyeon_line"] }),
+    H(C("대답 대신 소율이의 전화를 받는다.", "photo_event", 2, 5, 0), { suspicion: 10, flags: ["jiyeon_line"] }),
+  ], { clock: "12월 9일 화요일|21:50", cast: "jiyeon" }),
+
+  breakup_event: ev("WED · 수요일 밤", "home", [
+    N("다음 날 저녁. 소율이를 집 앞으로 불러냈다."),
+    S("happy", "오빠가 먼저 보자고 한 거 처음이다~ 무슨 일이야?"),
+    N("헤어지자는 말을 꺼내자, 소율이의 얼굴에서 웃음이 천천히 사라졌다.", { e: "normal" }),
+    S("yandere", "...지연 씨 때문이지?"),
+    S("yandere", "어제 3층 창문. 불 꺼질 때까지 다 봤어.", { if: { suspicionGte: 30 } }),
+  ], [
+    H(C("\"응. 미안해. 거짓말은 하기 싫어.\"", BREAKUP_NEXT, -10, 0, 10), { suspicion: 10 }),
+    C("\"지연 씨 때문이 아니야. 우리 둘 문제야.\"", BREAKUP_NEXT, -5, 5, 5),
+    R("\"그런 거 아니라니까. 그만 좀 의심해.\"", risky(BREAKUP_NEXT), -15, 10, 20),
+  ], { clock: "12월 10일 수요일|20:00" }),
+
+  // 히든 「약속해」: 지연 씨가 몰래 도움을 청한다 (지연 씨와의 카톡)
+  sos_event: ev("THU · 새벽", "chat", [
+    N("헤어지자고 말한 다음 날 새벽 2시. 잠결에 휴대폰이 울렸다. 지연 씨였다."),
+    X("지연", "sad", "대리님 주무세요...?"),
+    X("지연", "sad", "저 지금 소율 씨 집이에요. 할 얘기가 있다고 하셔서 퇴근길에 왔는데"),
+    X("지연", "sad", "문이 안 열려요. 밖에서 잠겨 있어요"),
+    X("지연", "sad", "도와주세요"),
+    X("지연", "sad", "소율 씨한테는 제가 연락한 거 말하지 마세요 제발"),
+  ], [
+    C("알겠어요. 제가 소율이한테 연락해 볼게요.", "promise_call_event", 0, 0, 0),
+    H(C("지금 갈게요. 조금만 버텨요.", "promise_call_event", 0, 0, 0), { flags: ["rush"] }),
+    H(C("112에 신고할게요.", "promise_call_event", 0, 0, 0), { flags: ["police"] }),
+  ], { clock: "12월 11일 목요일|02:14", mode: "chat", with: "jiyeon", cast: "jiyeon" }),
+
+  promise_call_event: ev("THU · 새벽", "night", [
+    N("소율이에게 전화를 걸려는 순간, 소율이에게서 먼저 전화가 왔다.", { if: { lacksFlags: ["rush", "police"] } }),
+    N("택시를 잡으려고 현관을 나서는데, 소율이에게서 전화가 왔다.", { if: { hasFlags: ["rush"] } }),
+    N("112를 누르려는 순간 화면이 바뀌었다. 소율이에게서 전화가 왔다.", { if: { hasFlags: ["police"] } }),
+    S("happy", "응~ 오빠? 이 시간에 안 자고 뭐 해?"),
+    S("cute", "아, 지연 씨? 지금 우리 집에 있어~ 같이 얘기 좀 하고 있었어."),
+    S("normal", "오빠가 날 놔두고 자꾸 지연씨한테 관심을 보이는 것 같아서~"),
+    S("yandere", "이제 지연씨랑 대화 안한다고 약속해."),
+    S("yandere", "안 그럼 소율이가 어떻게 할 지 몰라..."),
+  ], [
+    C("...약속할게. 그러니까 지연 씨 보내 줘.", "pinky_event", 0, 10, -10),
+    C("지금 당장 문 열어. 안 그러면 경찰 부를 거야.", "pinky_event", -5, 10, 10, "threat"),
+  ], { clock: "12월 11일 목요일|02:17", mode: "call" }),
+
+  // ---- 하윤 루트: 토요일 밤의 통화 (anniversary_event 의 detour) ----
+  hayoon_call_event: ev("SAT · 토요일 밤", "night", [
+    N("토요일 밤 11시 50분. 하윤이에게서 전화가 왔다."),
+    X("하윤", "normal", "오빠... 늦었는데 받아 줘서 고마워."),
+    X("하윤", "sad", "나 그때 오빠가 연락 안 돼서 헤어진 거... 사실 오빠 탓만은 아니었어. 나도 서운하다고 말을 안 했으니까."),
+    N("통화하는 동안 카톡 알림이 연달아 떴다."),
+    X("하윤", "shy", "...오빠, 우리 그때 바다 갔던 거 기억나? 나 요즘 그 생각을 자주 해."),
+  ], [
+    H(C("\"...나도 가끔 생각했어.\"", "anniversary_event", -5, 0, 10), { hayoon: 20, suspicion: 15, flags: ["h_called"] }),
+    H(C("\"말해 줘서 고마워. 이제 각자 잘 지내자.\"", "anniversary_event", 2, 0, 0), { hayoon: -20, flags: ["h_called", "hayoon_line"] }),
+    H(C("\"소율이한테 연락이 와서... 끊을게.\"", "anniversary_event", 3, 5, -3), { suspicion: 5, flags: ["h_called"] }),
+  ], { clock: "12월 13일 토요일|23:50", mode: "call", with: "hayoon", cast: "hayoon" }),
+
+  // ---- 소율이의 100일 선물: 캡처 앨범 (anniversary_event 의 detour) ----
+  album_event: ev("SUN · 100일", "restaurant", [
+    N("100일 레스토랑. 자리에 앉자마자 소율이가 휴대폰을 내밀었다."),
+    S("happy", "오빠, 100일 선물 먼저 보여 줄게. 짠~"),
+    N("사진첩 앨범 하나. 제목은 「오빠 정리할 것」. 안에는 내 카톡 캡처가 빼곡했다.", { e: "yandere" }),
+    S("yandere", "지연 씨랑 한 카톡, 전부 다 있어. 'ㅎㅎ'도, 이모티콘도.", { if: { jiyeonGte: 15 } }),
+    S("yandere", "하윤 씨랑 토요일 밤에 통화한 것도. 23시 50분부터 31분 12초.", { if: { hasFlags: ["h_called"], lacksFlags: ["hayoon_line"] } }),
+    S("yandere", "하윤 씨 카톡도 있어. '나도 반가웠어'... 오빠, 나한텐 그런 말 잘 안 하잖아.", { if: { hasFlags: ["h_warm1"], lacksFlags: ["h_called"] } }),
+    S("lovesick", "오빠, 100일 선물로 이거 같이 지우자. 오빠가 직접, 하나씩."),
+  ], [
+    H(C("소율이가 보는 앞에서 하나씩 지운다.", "anniversary_event", 3, 15, -10), { suspicion: -25, jiyeon: -15, hayoon: -15, flags: ["album", "jiyeon_line", "hayoon_line"] }),
+    H(R("\"이걸... 언제 다 캡처했어?\"", risky("anniversary_event"), -10, 10, 15), { flags: ["album"] }),
+    H(C("\"지우는 건 내가 정할게. 대신 솔직하게 다 얘기할게.\"", "anniversary_event", 2, -5, 5), { suspicion: -10, flags: ["album"] }),
+  ], { clock: "12월 14일 일요일|17:55" }),
+
+  // ---- 하윤 루트: 100일 저녁의 바다 ----
+  sea_choice_event: ev("SUN · 100일", "restaurant", [
+    N("디저트가 나오기 전, 잠깐 화장실에 들렀다. 하윤이에게서 사진이 한 장 와 있었다. 밤바다였다."),
+    N("2년 전 그 데크. 그때도 바람이 많이 불었다."),
+    N("자리로 돌아가면, 소율이가 100일 케이크에 초를 꽂고 기다리고 있을 것이다."),
+  ], [
+    H(C("그대로 레스토랑을 나와 택시를 잡는다.", br([{ if: { suspicionGte: 50 }, to: "nonumber_event" }], "sea_event"), -30, 0, 30), { flags: ["hayoon_route"] }),
+    H(C("휴대폰을 주머니에 넣고 자리로 돌아간다.", ANNIV_AFTER, 3, 0, -3), { hayoon: -15, flags: ["hayoon_line"] }),
+  ], { clock: "12월 14일 일요일|19:40", cast: "none" }),
+
+
+  // ---- 두 사람의 루트 엔딩: 대사를 다 보면 엔딩으로 ----
+
+  office_event: {
+    chapter: "몇 달 뒤", bg: "office", clock: "몇 달 뒤|08:50", ending: "office", endingCheck: true, cast: "jiyeon",
+    lines: [
+      N("소율이는 생각보다 담담했다. 마지막 카톡은 「응. 잘 지내, 오빠」 한 줄이었다."),
+      N("몇 달 뒤, 나는 지연 씨와 사귀게 됐다. 팀 사람들은 아직 모른다."),
+      N("지연 씨는 다정하다. 답장이 늦어도 서운해하지 않는다. ...그게 가끔은 이상하게 허전하다."),
+      N("그리고 가끔, 회사 앞 편의점 유리창 너머로 익숙한 양갈래 머리가 보이는 것 같다."),
+    ],
+  },
+
+  allhands_event: {
+    chapter: "THU · 목요일 아침", bg: "office", clock: "12월 11일 목요일|09:02", ending: "allhands", endingCheck: true, cast: "none",
+    lines: [
+      N("다음 날 아침 9시 2분. 회사 전체 메일이 한 통 왔다."),
+      N("제목: 「[공유] 기획팀 김지연 님과 나눈 대화」. 보낸 사람은 내 계정이었다."),
+      N("첨부 파일은 캡처 47장. 'ㅎㅎ' 하나까지 빠짐없이."),
+      N("내 메일 비밀번호를 아는 사람은 한 명뿐이다."),
+      S("happy", "오빠~ 출근 잘 했어? 오늘 회사 사람들이 오빠한테 관심 엄청 많겠다♡", { cast: "soyul" }),
+    ],
+  },
+
+  pinky_event: {
+    chapter: "THU · 목요일", bg: "office", clock: "12월 11일 목요일|09:00", ending: "pinky", endingCheck: true, cast: "none",
+    lines: [
+      N("30분 뒤, 지연 씨에게서 카톡이 왔다. 「집에 왔어요. 아무 일도 없었어요. 정말이에요.」"),
+      N("경찰은 오지 않았다. 신고는 접수되지 않은 걸로 되어 있었다.", { if: { hasFlags: ["police"] } }),
+      N("다음 날 지연 씨는 아무 일 없었다는 듯 출근했다."),
+      N("하지만 다시는 내 눈을 마주치지 않았다. 메신저 친구 목록에서 「김지연 (회사)」는 사라져 있었다."),
+      S("cute", "오빠~ 약속 지켜 줘서 고마워♡ 새끼손가락 걸었다?", { cast: "soyul" }),
+    ],
+  },
+
+  sea_event: {
+    chapter: "SUN · 밤바다", bg: "sea", clock: "12월 14일 일요일|22:10", ending: "sea", endingCheck: true, cast: "hayoon",
+    lines: [
+      N("밤바다. 하윤이는 2년 전 그 자리에 서 있었다."),
+      X("하윤", "shy", "...진짜 왔네. 오빠 원래 이런 거 못 하는 사람이잖아."),
+      X("하윤", "normal", "우리 이번엔 연락 잘하자. 서운하면 서운하다고 말하고."),
+      N("그날 밤, 소율이의 번호를 차단했다."),
+      N("그런데 그 뒤로 매일 밤 11시 2분이면, 모르는 번호로 문자가 한 통 온다. 「오빠 뭐해?」"),
+      N("하윤이의 답장이 조금만 늦어도, 나는 자꾸 휴대폰을 확인하게 됐다."),
+    ],
+  },
+
+  nonumber_event: {
+    chapter: "SUN · 밤바다", bg: "sea", clock: "12월 14일 일요일|22:10", ending: "nonumber", endingCheck: true,
+    lines: [
+      N("택시에서 내렸을 때, 바닷가에는 아무도 없었다.", { cast: "none" }),
+      N("하윤이에게 전화를 걸었다. 「지금 거신 번호는 없는 번호입니다.」", { cast: "none" }),
+      N("등 뒤에서 모래 밟는 소리가 났다.", { e: "normal" }),
+      S("happy", "오빠, 케이크도 안 먹고 어디 갔나 했잖아~"),
+      S("cute", "그 사람 이민 갔대~ 번호도 바꿨고."),
+      S("lovesick", "이제 오빠한텐 소율이밖에 없지?", { fx: "zoom" }),
+    ],
+  },
 
 
   // =========================================================

@@ -19,6 +19,8 @@ const BACKGROUNDS = {
   home:       { label: "🏠 집 앞" },
   morning:    { label: "🌅 토요일 아침" },
   darkroom:   { label: "❓ 어두운 방" },
+  office:     { label: "🖥️ 사무실" },
+  sea:        { label: "🌊 겨울 바다" },
 };
 
 const W = 900;
@@ -732,10 +734,73 @@ function Morning() {
   );
 }
 
+// 밤 사무실: 창밖 야경, 몇 자리만 모니터와 스탠드가 켜져 있다
+function Office() {
+  return (
+    <g>
+      <Sky id="g-office" stops={[[0, "#0a0c22"], [0.6, "#1d2350"], [1, "#3a2a66"]]} />
+      <rect width={W} height={H} fill="url(#g-office)" />
+      {/* 큰 창문과 야경 */}
+      <rect x="40" y="40" width="820" height="250" fill="#0c0f2a" />
+      <Skyline seed={41} base={290} color="#141838" lit="#9fc4ff" chance={0.35} minH={60} maxH={200} />
+      {[40, 245, 450, 655, 860].map((x) => (
+        <rect key={x} x={x - 4} y="36" width="8" height="258" fill="#262a4a" />
+      ))}
+      <rect x="36" y="290" width="828" height="10" fill="#262a4a" />
+      {/* 천장 조명 (꺼져 있다) */}
+      {[150, 450, 750].map((x) => (
+        <rect key={x} x={x - 70} y="8" width="140" height="10" rx="4" fill="#2c3058" />
+      ))}
+      {/* 책상 줄 */}
+      <rect x="0" y="360" width={W} height="160" fill="#14152c" />
+      {[60, 290, 520, 750].map((x, i) => (
+        <g key={x}>
+          <rect x={x} y="330" width="150" height="14" fill="#2a2c4e" />
+          <rect x={x + 40} y="280" width="70" height="46" rx="3" fill={i === 1 || i === 2 ? "#cfe4ff" : "#1c1e3a"} opacity={i === 1 || i === 2 ? 0.85 : 1} />
+          <rect x={x + 70} y="326" width="10" height="6" fill="#2a2c4e" />
+          {(i === 1 || i === 2) && <ellipse cx={x + 75} cy="340" rx="90" ry="22" fill="#9fc4ff" opacity="0.12" />}
+        </g>
+      ))}
+      {/* 켜진 스탠드 하나 */}
+      <path d="M 640 330 L 650 290 L 676 280" stroke="#3a3c60" strokeWidth="4" fill="none" />
+      <path d="M 668 272 L 694 284 L 680 296 Z" fill="#ffe08a" />
+      <ellipse cx="690" cy="330" rx="60" ry="16" fill="#ffe08a" opacity="0.18" />
+      <rect x="0" y="440" width={W} height="80" fill="#0e0f22" />
+      <Bokeh seed={47} n={10} y0={60} y1={280} colors={["#9fc4ff", "#ff9bd2"]} opacity={0.2} />
+    </g>
+  );
+}
+
+// 겨울 바다: 해 진 뒤의 보랏빛 하늘, 잔잔한 파도, 나무 데크
+function Sea() {
+  return (
+    <g>
+      <Sky id="g-sea" stops={[[0, "#14123a"], [0.45, "#5a3a7a"], [0.75, "#d98aa8"], [1, "#f3c3c0"]]} />
+      <rect width={W} height={H} fill="url(#g-sea)" />
+      <Stars seed={53} n={30} y1={160} />
+      <circle cx="640" cy="250" r="90" fill="#ffd9e6" opacity="0.18" />
+      {/* 바다 */}
+      <rect x="0" y="270" width={W} height="140" fill="#2a2a5e" />
+      {[290, 315, 345, 380].map((y, i) => (
+        <path key={y} d={`M 0 ${y} Q 112 ${y - 6} 225 ${y} T 450 ${y} T 675 ${y} T 900 ${y}`} stroke="#c9b6ff" strokeWidth={1.5 + i * 0.4} fill="none" opacity={0.25 + i * 0.1} />
+      ))}
+      <path d="M 560 270 L 720 270 L 700 400 L 580 400 Z" fill="#ffd9e6" opacity="0.1" />
+      {/* 모래사장과 데크 */}
+      <path d={`M 0 400 Q 450 380 900 410 L 900 ${H} L 0 ${H} Z`} fill="#3b2c48" />
+      <path d="M 80 520 L 240 400 L 290 400 L 170 520 Z" fill="#5a3f4c" />
+      {[430, 450, 470, 490, 510].map((y, i) => (
+        <path key={y} d={`M ${220 - i * 26} ${y} L ${272 - i * 26} ${y}`} stroke="#3b2c48" strokeWidth="3" />
+      ))}
+      <Bokeh seed={59} n={8} y0={300} y1={420} colors={["#ffd9e6", "#c9b6ff"]} opacity={0.18} />
+    </g>
+  );
+}
+
 const SCENES = {
   chat: Chat, room: Room, night: Night, street: Street, plaza: Street, cafe: Cafe, movie: Movie,
   park: Park, festival: Festival, photo: Photo, rain: Rain, restaurant: Restaurant, home: Home, morning: Morning,
   darkroom: Room, // 소율의 방 그림을 아주 어둡게 (base-scene.css 의 .bg-darkroom)
+  office: Office, sea: Sea,
 };
 
 // "14:00" → 낮인지 (12월이라 해가 일찍 진다: 7시~17시 전까지를 낮으로 본다)

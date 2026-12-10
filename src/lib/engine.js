@@ -2,21 +2,29 @@
 
 export const clamp = (n) => Math.max(0, Math.min(100, n));
 
-export const INITIAL_STATS = { affection: 30, obsession: 30, anxiety: 20 };
+// 숨은 수치 (화면에는 보이지 않는다)
+//   jiyeon / hayoon  지연 씨·하윤이와 가까워진 정도 (메시지 답장으로 오른다, 루트로 갈라지는 조건)
+//   suspicion        두 사람과 연락하는 걸 소율이가 눈치챈 정도 (소율이의 새 장면·배드 엔딩 조건)
+export const HIDDEN_STATS = ["jiyeon", "hayoon", "suspicion"];
 
+export const INITIAL_STATS = { affection: 30, obsession: 30, anxiety: 20, jiyeon: 0, hayoon: 0, suspicion: 0 };
+
+// 선택(또는 메시지 답장)의 수치를 더한다. 선택에 없는 수치는 그대로 둔다.
 export function applyChoice(stats, choice) {
-  return {
-    affection: clamp(stats.affection + choice.affection),
-    obsession: clamp(stats.obsession + choice.obsession),
-    anxiety: clamp(stats.anxiety + choice.anxiety),
-  };
+  const keys = new Set([...Object.keys(stats), ...HIDDEN_STATS.filter((k) => k in choice)]);
+  const next = {};
+  for (const k of keys) next[k] = clamp((stats[k] ?? 0) + (choice[k] ?? 0));
+  return next;
 }
 
 // 선택에 flag 가 있으면 기록해 둔다 (엔딩 조건에 쓰인다)
 // strike: 소율이를 서운하게 한 선택. 할 때마다 strike1, strike2, … 가 하나씩 쌓인다 (납치 엔딩 조건)
+// flags: [...] 로 여러 개를 한꺼번에 기록할 수도 있다
 export function applyFlag(flags, choice) {
   let next = flags;
-  if (choice.flag && !next.includes(choice.flag)) next = [...next, choice.flag];
+  for (const f of [choice.flag, ...(choice.flags ?? [])]) {
+    if (f && !next.includes(f)) next = [...next, f];
+  }
   if (choice.strike) next = [...next, `strike${strikes(next) + 1}`];
   return next;
 }
@@ -40,6 +48,15 @@ export function resolveNext(next, stats, flags = []) {
   if (typeof next === "string") return next;
   const hit = next.branches.find((b) => matches(b.if, stats, flags));
   return hit ? hit.to : next.default;
+}
+
+// 다음 사건을 정한 뒤, 그 사건에 들르기 전에 끼어드는 사건(detour)이 있으면 그쪽으로 먼저 간다.
+//   예: weekend_plan 의 detour: [{ if: { suspicionGte: 10, lacksFlags: ["peek"] }, to: "peek_event" }]
+//   끼어든 사건의 선택지는 원래 사건으로 돌아가고, 같은 끼어들기가 반복되지 않도록 lacksFlags 를 쓴다.
+export function routeTo(story, next, stats, flags = []) {
+  const id = resolveNext(next, stats, flags);
+  const detour = story[id]?.detour?.find((d) => matches(d.if, stats, flags));
+  return detour ? detour.to : id;
 }
 
 // 대사 한 줄의 텍스트 (집착도가 높으면 변형 대사를 쓴다)
@@ -92,6 +109,7 @@ export function declineCallStats(stats, nth) {
   for (let prev = 1, i = 1; i < nth && rise < DECLINE_RISE_MAX; i += 1) [prev, rise] = [rise, prev + rise];
   rise = Math.min(rise, DECLINE_RISE_MAX);
   return {
+    ...stats,
     affection: clamp(stats.affection - (nth === 1 ? 5 : 2)),
     obsession: clamp(stats.obsession + rise),
     anxiety: clamp(stats.anxiety + rise),

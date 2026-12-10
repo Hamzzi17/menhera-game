@@ -5,10 +5,11 @@ import { endingById, getEnding } from "./data/endings.js";
 import { ADDICTED_AFTER, newTitleAt } from "./data/titles.js";
 import { SENT_FLAG, photoById, photosAt } from "./data/photos.js";
 import { CONTACTS } from "./data/contacts.js";
+import { answerOf, arrivingTexts, bubblesOf, pendingText, replyEffect } from "./lib/texts.js";
 
 import {
   INITIAL_STATS, applyChoice, applyFlag, choiceMood, declineCallStats, expressionAt, getLines,
-  lineText, reactionExpression, resolveNext,
+  lineText, reactionExpression, routeTo,
 } from "./lib/engine.js";
 import { formatTime, parseClock, stamp } from "./lib/clock.js";
 import { labelFor } from "./art/Backgrounds";
@@ -96,6 +97,7 @@ function App() {
   const [reaction, setReaction] = useState(null);           // AI 반응 대사 { loading, text, expression, nextId, chat }
   const [sending, setSending] = useState(null);             // 채팅에서 방금 보낸 내 답장 (글자, 또는 { text, photo })
   const [pendingPick, setPendingPick] = useState(null);     // 사진 선택지를 눌러 사진을 고르는 중 { choice, index }
+  const [delivered, setDelivered] = useState([]);           // 이번 판에 받은 지연 씨·하윤이 등의 메시지 id (data/texts.js)
   const [playId, setPlayId] = useState(0);
   const [isNewEnding, setIsNewEnding] = useState(false);
   const [newTitle, setNewTitle] = useState(null);       // 이번 판으로 받은 칭호
@@ -111,6 +113,7 @@ function App() {
   });
 
   const requestRef = useRef(0);    // 늦게 도착한 AI 응답을 무시하기 위한 번호표
+  const playRef = useRef(0);       // 늦게 도착한 답장이 새 판에 끼어들지 않도록 (판 번호)
   const recordedRef = useRef(-1);  // 같은 판의 엔딩을 두 번 기록하지 않기 위한 표시
 
 
@@ -123,6 +126,10 @@ function App() {
   const isChat = mode === "chat";
   const isCall = mode === "call";
   const withPhone = isChat || isCall;
+  // 카톡·전화 상대 (지연 씨와의 카톡, 하윤이와의 통화도 있다)
+  const partner = current.with ?? "soyul";
+  // 소율이가 없는 장면(다른 사람과의 카톡·통화, 소율이가 화면에 없는 장면)에서는 AI 가 소율이 대사를 만들지 않는다
+  const aiOn = aiMode && partner === "soyul" && (!current.cast || current.cast === "soyul");
 
   const lines = getLines(current, stats, flags);
   // 엔딩 사건: 대사가 있으면(납치 엔딩 등) 다 본 뒤에, 없으면 바로 엔딩 화면으로
@@ -143,13 +150,7 @@ function App() {
 
   const { gauge, showGauge, clearGauge } = useGauge();
   const call = useCall();
-  const phone = usePhone({
-    notify: current.notify,
-    active: withPhone,
-    lineIndex,
-    clock,
-    eventKey: `${playId}-${currentId}`,
-  });
+  const phone = usePhone({ lineKey: `${playId}-${currentId}-${lineIndex}` });
 
   const ringing = isCall && (call.phase === "ring" || call.phase === "lock");
 
@@ -209,6 +210,55 @@ function App() {
   });
 
 
+  // ---------- 다른 사람에게서 오는 메시지 (data/texts.js) ----------
+
+  // 정해진 사건·대사에 도착하면 대화방에 넣고 알림을 띄운다. 답장으로 수치가 바뀌어 조건이 맞게 되면 그때 온다.
+  const deliver = phone.deliver;
+  useEffect(() => {
+    if (screen !== "play" || ending) return;
+    const visitedIds = new Set([...history.map((h) => h.event), currentId]);
+    const list = arrivingTexts({ eventId: currentId, line: lineNo, stats, flags, visited: visitedIds, delivered });
+    if (!list.length) return;
+
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDelivered((prev) => [...prev, ...list.map((t) => t.id)]);
+    for (const t of list) {
+      deliver(t.who, bubblesOf(t, { time: clock.time, date: clock.date }), { banner: !withPhone });
+    }
+  }, [screen, ending, history, currentId, lineNo, stats, flags, delivered, deliver, clock.time, clock.date, withPhone]);
+
+  useEffect(() => { playRef.current = playId; }, [playId]);
+
+  // 메시지 앱에서 답장했다: 숨은 수치가 바뀌고, 잠시 뒤 상대가 답한다
+  function replyText(who, index) {
+    const text = pendingText(phone.threads[who], flags);
+    const reply = text?.replies[index];
+    if (!reply) return;
+
+    const at = { time: clock.time, date: clock.date };
+    phone.addMessages(who, [{ who: "me", text: reply.text, ...at }]);
+
+    const effect = replyEffect(stats, flags, text, reply);
+    showGauge(stats, effect.stats);
+    setStats(effect.stats);
+    setFlags(effect.flags);
+
+    const answer = answerOf(reply);
+    if (!answer) return;
+    const play = playId;
+    setTimeout(() => {
+      if (playRef.current !== play) return;
+      if (answer.id) {
+        // 답장할 수 있는 메시지가 이어서 온다
+        setDelivered((prev) => [...prev, answer.id]);
+        phone.deliver(who, bubblesOf(answer, at), { banner: false, unread: false });
+      } else {
+        phone.deliver(who, [{ who, text: answer.text, ...at }], { banner: false, unread: false });
+      }
+    }, TIMING.chatSendMs);
+  }
+
+
   // ---------- 엔딩에 도착하면 기록 저장 ----------
 
   useEffect(() => {
@@ -252,6 +302,7 @@ function App() {
     setIsNewEnding(false);
     setNewTitle(null);
     setPendingPick(null);
+    setDelivered([]);
     setKidnapsBefore(records.endings.kidnap?.count ?? 0);
     resetPlayUi();
     setPlayId((id) => id + 1);
@@ -289,7 +340,8 @@ function App() {
 
     const newStats = applyChoice(stats, choice);
     const newFlags = applyFlag(flags, choice);
-    const nextId = resolveNext(choice.next, newStats, newFlags);
+    // 다음 사건 (끼어드는 사건이 있으면 그쪽이 먼저: engine.routeTo)
+    const nextId = routeTo(story, choice.next, newStats, newFlags);
     const newHistory = [...history, { event: currentId, index, text: choice.text }];
 
     showGauge(stats, newStats);
@@ -324,15 +376,15 @@ function App() {
   // 채팅: 내 답장이 말풍선으로 나가고, 대화 기록에 남는다
   function replyInChat({ choice, nextId, ticket, askAI }) {
     const mine = { who: "me", text: choice.text, ...(choice.photoId ? { photo: choice.photoId } : {}) };
-    const items = [...lines.flatMap((l) => itemsOf(l, stats)), mine];
+    const items = [...lines.flatMap((l) => itemsOf(l, stats, partner)), mine];
     // AI 가 답하지 못할 때(또는 AI 를 끈 상태) 쓰는 소율이의 정해 둔 답장 (사진 선택지)
-    const fixed = choice.reply ? { who: "soyul", text: choice.reply } : null;
+    const fixed = choice.reply ? { who: partner, text: choice.reply } : null;
 
     const commit = (extra) => {
       if (requestRef.current !== ticket) return;
 
-      const soyulThread = phone.threads.soyul;
-      phone.addSoyulMessages(stamp([...items, ...(extra ? [extra] : [])], soyulThread, clock));
+      const thread = phone.threads[partner] ?? [];
+      phone.addMessages(partner, stamp([...items, ...(extra ? [extra] : [])], thread, clock));
 
       setSending(null);
       setReaction(null);
@@ -348,7 +400,7 @@ function App() {
       setTimeout(() => commit(fixed), TIMING.aiReplyShowMs);
     };
 
-    if (!aiMode) {
+    if (!aiOn) {
       setTimeout(() => (fixed ? showFixed() : commit()), TIMING.chatSendMs);
       return;
     }
@@ -370,7 +422,7 @@ function App() {
 
   // 그 밖의 장면: 바로 다음 사건으로 (AI 모드면 소율의 반응을 먼저 보여 준다)
   function replyInScene({ choice, newStats, nextId, ticket, askAI }) {
-    if (!aiMode) {
+    if (!aiOn) {
       goTo(nextId);
       return;
     }
@@ -469,7 +521,7 @@ function App() {
   function acceptCall() {
     if (!call.accept()) return;
 
-    phone.addCall("answered");
+    phone.addCall("answered", partner);
     setLineIndex(ringCount);
     setDialogueFinished(false);
   }
@@ -536,7 +588,8 @@ function App() {
     ? buildChatItems({
         lines, lineNo, stats, sending, reaction, clock,
         storm: { on: stormOn, count: storm.count },
-        soyulThread: phone.threads.soyul,
+        soyulThread: phone.threads[partner] ?? [],
+        who: partner,
       })
     : null;
 
@@ -580,12 +633,22 @@ function App() {
   // 폰을 열었을 때의 소율이 대화방: 카톡 장면 중이면 지금 주고받는 중인 메시지까지 보여 준다
   // (지금 장면의 메시지는 장면이 끝나야 대화 기록에 저장되므로, 화면에 보이는 대화로 오늘 부분을 바꿔 끼운다)
   const browseThreads = chat
-    ? { ...phone.threads, soyul: [...phone.threads.soyul.filter((m) => m.date !== clock.date), ...chat.items] }
+    ? { ...phone.threads, [partner]: [...(phone.threads[partner] ?? []).filter((m) => m.date !== clock.date), ...chat.items] }
     : phone.threads;
+
+  // 지연 씨·하윤이의 메시지 중 지금 답장할 수 있는 것 (답장 중에 다른 일이 진행되지 않도록, 반응·전송 중에는 막는다)
+  const pending = Object.fromEntries(
+    Object.keys(phone.threads).filter((id) => id !== "soyul").map((id) => [id, pendingText(phone.threads[id], flags)]),
+  );
+  const canReply = !reaction && !sending;
+  // 답장을 기다리는 메시지가 아직 안 읽은 채로 있으면 폰 버튼 옆에 알려 준다
+  const waiting = Object.keys(pending).find((id) => pending[id] && phone.unread[id] > 0) ?? null;
 
   // 폰 버튼을 한 번도 안 눌러 봤으면 옆에 말풍선으로 알려 준다
   function openPhone() {
-    phone.open(photoAsk && canSendPhoto ? "thread:soyul" : "home");
+    if (photoAsk && canSendPhoto) phone.open("thread:soyul");
+    else if (waiting) { phone.markThreadRead(waiting); phone.open(`thread:${waiting}`); }
+    else phone.open("home");
     if (phoneTip) {
       setPhoneTip(false);
       try { localStorage.setItem(PHONE_TIP_KEY, "1"); } catch { /* 저장 못 해도 괜찮다 */ }
@@ -602,27 +665,34 @@ function App() {
         onMenu={() => setMenuOpen(true)}
         // 폰은 언제든 열 수 있다. 다만 카톡 폭주가 쏟아지는 동안에는 닫아 둔다
         phoneDisabled={stormOn}
-        phoneTip={photoAsk ? "📷 폰을 열어 소율이에게 사진을 보내 주세요" : phoneTip}
+        phoneTip={
+          photoAsk ? "📷 폰을 열어 소율이에게 사진을 보내 주세요"
+          : waiting ? `💬 ${CONTACTS[waiting].name}에게서 메시지가 왔어요`
+          : phoneTip
+        }
       />
 
       <Scene
         bg={sceneBg}
         time={sceneTime}
         expression={reaction && !reaction.chat ? reaction.expression : lineExpression}
+        cast={line?.cast ?? current.cast}
         incident={current.incident}
         fx={reaction ? null : line?.fx}
         eventKey={`${playId}-${currentId}`}
         dim={phone.isOpen}
       >
         {isChat && (
-          <ChatPhone clock={clock} items={chat.items} freshIndex={chat.freshIndex} onTap={advanceNow} />
+          <ChatPhone clock={clock} contactId={partner} items={chat.items} freshIndex={chat.freshIndex} onTap={advanceNow} />
         )}
 
         {isCall && (
           <CallPhone
             clock={clock}
+            contactId={partner}
             phase={call.phase}
-            canDecline={call.phase === "ring"}
+            // 소율이가 아닌 사람의 전화는 받기로 약속한 전화라 거절하지 않는다
+            canDecline={call.phase === "ring" && partner === "soyul"}
             ringKey={call.ringKey}
             onAccept={acceptCall}
             onDecline={declineCall}
@@ -639,6 +709,8 @@ function App() {
             unread={phone.unread}
             calls={phone.calls}
             photos={photos}
+            pending={pending}
+            onReply={canReply ? replyText : undefined}
             onReadThread={phone.markThreadRead}
             onReadCalls={phone.markCallsSeen}
             onSendPhoto={canSendPhoto ? sendPhoto : undefined}
@@ -670,6 +742,8 @@ function App() {
         onLineComplete={showChoices ? () => setFold({ key: lineKey, folded: true }) : advanceLine}
         onUnfold={() => setFold({ key: lineKey, folded: false })}
         hint={hint}
+        // 소율이가 아닌 사람의 전화면 그 이름으로 알려 준다 (거절은 할 수 없다)
+        caller={partner === "soyul" ? null : CONTACTS[partner].name}
         onContinue={advanceNow}
       />
 

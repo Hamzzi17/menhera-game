@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import story from "../src/data/story.js";
 import { ENDINGS, ENDING_LOOK, getEnding } from "../src/data/endings.js";
 import { CONTACTS } from "../src/data/contacts.js";
-import { INITIAL_STATS, applyChoice, applyFlag, resolveNext } from "../src/lib/engine.js";
+import { INITIAL_STATS, applyChoice, applyFlag, routeTo } from "../src/lib/engine.js";
+import { answerOf, arrivingTexts, replyEffect } from "../src/lib/texts.js";
 import { parseClock } from "../src/lib/clock.js";
 
 const targetsOf = (next) => (typeof next === "string" ? [next] : [...next.branches.map((b) => b.to), next.default]);
@@ -16,6 +17,10 @@ test("모든 선택지의 다음 사건이 실제로 존재한다", () => {
     for (const c of e.choices) {
       for (const t of targetsOf(c.next)) assert.ok(story[t], `${id} → ${t} 가 없음`);
     }
+  }
+  for (const [id, e] of events) {
+    for (const d of e.detour ?? []) assert.ok(story[d.to], `${id} 의 detour → ${d.to} 가 없음`);
+    if (e.with) assert.ok(CONTACTS[e.with], `${id}: 연락처에 없는 상대 ${e.with}`);
   }
 });
 
@@ -44,7 +49,9 @@ test("대사에서 쓰는 표정/인물이 올바르다", () => {
       if (l.e) assert.ok(faces.has(l.e), `${id}: 알 수 없는 표정 ${l.e}`);
       assert.ok(l.t && l.s, `${id}: 빈 대사`);
     }
-    if (e.notify) assert.ok(CONTACTS[e.notify.who], `${id}: 알림 보낸 사람이 연락처에 없음`);
+    for (const who of [e.cast, ...e.lines.map((l) => l.cast)]) {
+      if (who) assert.ok(who === "none" || who === "soyul" || CONTACTS[who], `${id}: 알 수 없는 cast ${who}`);
+    }
   }
 });
 
@@ -70,6 +77,9 @@ const STYLES = [
   { p: 0.2, enable: 1, kind: 0.3 },
   { p: 0.25, kind: 1, boundary: 1, enable: 1 },
   { p: 0.6, kind: 1, boundary: 1, enable: 1 },
+  // 지연 씨·하윤이에게 거의 다 답장하는 성향
+  { p: 0.1, kind: 1, enable: 1, boundary: 0.3, reply: 0.95 },
+  { p: 0.3, kind: 1, enable: 1, boundary: 1, reply: 0.95 },
 ];
 
 function explore(runsPerStyle = 4000) {
@@ -81,10 +91,26 @@ function explore(runsPerStyle = 4000) {
   for (const w of STYLES) {
     for (let i = 0; i < runsPerStyle; i++) {
       let id = "start", stats = INITIAL_STATS, flags = [];
+      const visited = new Set();
+      const delivered = [];
       for (;;) {
         reached.add(id);
+        visited.add(id);
         const e = story[id];
         if (e.endingCheck) { endings.add(e.ending ?? getEnding(stats, flags).id); break; }
+
+        // 지연 씨·하윤이의 메시지: 성향에 따라 답장하거나(아무 답장이나) 읽씹한다
+        let inbox = arrivingTexts({ eventId: id, line: Infinity, stats, flags, visited, delivered });
+        while (inbox.length) {
+          const t = inbox.shift();
+          delivered.push(t.id);
+          if (!t.replies.length || rand() >= (w.reply ?? 0.5)) continue;
+          const reply = pick(t.replies);
+          ({ stats, flags } = replyEffect(stats, flags, t, reply));
+          const answer = answerOf(reply);
+          if (answer?.id) inbox.push(answer);
+          inbox = [...inbox, ...arrivingTexts({ eventId: id, line: Infinity, stats, flags, visited, delivered: [...delivered, ...inbox.map((x) => x.id)] })];
+        }
 
         const byKind = {};
         for (const c of e.choices) (byKind[kindOf(c)] ??= []).push(c);
@@ -99,7 +125,7 @@ function explore(runsPerStyle = 4000) {
 
         stats = applyChoice(stats, c);
         flags = applyFlag(flags, c);
-        id = resolveNext(c.next, stats, flags);
+        id = routeTo(story, c.next, stats, flags);
       }
     }
   }
@@ -109,8 +135,8 @@ function explore(runsPerStyle = 4000) {
 test("start 에서 모든 사건에 도달할 수 있고, 모든 엔딩을 볼 수 있다", () => {
   const { reached, endings } = explore();
   assert.deepEqual(Object.keys(story).filter((id) => !reached.has(id)), [], "도달 불가능한 사건");
-  // 히든 엔딩(hidden)은 선택이 아니라 달성 기록으로 열리므로 제외한다
-  const missing = ENDINGS.filter((e) => !e.hidden).map((e) => e.id).filter((id) => !endings.has(id));
+  // 「납치중독」은 선택이 아니라 달성 기록으로 열리므로 제외한다
+  const missing = ENDINGS.map((e) => e.id).filter((id) => id !== "addicted" && !endings.has(id));
   assert.deepEqual(missing, [], "도달 불가능한 엔딩");
 });
 

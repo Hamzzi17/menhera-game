@@ -59,9 +59,26 @@ function ImageFx({ expression }) {
   );
 }
 
+// 소율이가 아닌 사람이 화면에 있을 때: public/characters/<이름>.png (예: jiyeon.png, hayoon.png)
+// 그림이 아직 없으면 아무도 그리지 않는다 (대사창의 이름으로 누가 말하는지 알 수 있다)
+function Cameo({ who }) {
+  const [failed, setFailed] = useState(false);
+  if (who === "none" || failed) return null;
+  return (
+    <div className={`character cameo ${who}`}>
+      <div className="character-face">
+        <img className="character-image custom" src={`/characters/${who}.png`} alt="" onError={() => setFailed(true)} />
+      </div>
+    </div>
+  );
+}
+
 // 표정별 이미지 후보: public/characters/<표정>.png → public/characters/default.png
-function Character({ expression = "normal" }) {
+// who: 화면에 있는 사람 (기본 소율이. "none" 이면 아무도 없는 장면)
+function Character({ expression = "normal", who = "soyul" }) {
   const [failed, setFailed] = useState({});
+
+  if (who !== "soyul") return <Cameo key={who} who={who} />;
 
   const candidates = [`/characters/${expression}.png`, "/characters/default.png"];
   const src = candidates.find((c) => !failed[c]);

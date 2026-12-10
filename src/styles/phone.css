@@ -487,6 +487,19 @@
   height: 46px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
+  /* 아이콘을 동그라미 한가운데에 */
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.call-icon {
+  display: block;
+}
+
+/* 끊기 버튼: 아이폰처럼 수화기를 옆으로 눕힌다 */
+.ca span.hangup .call-icon {
+  transform: rotate(135deg);
 }
 
 .call-actions {
@@ -715,4 +728,32 @@
   line-height: 1;
   cursor: pointer;
   box-shadow: 0 0 0 3px rgba(255, 79, 163, 0.25);
+}
+
+/* --- 답장 선택지 (지연 씨·하윤이의 메시지에 답할 때 입력창 자리에 뜬다) --- */
+
+.thread-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 20px;
+  background: #f2f2f7;
+  border-top: 1px solid #dcdce0;
+}
+
+.thread-replies button {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #c8d8ff;
+  border-radius: 16px;
+  background: #fff;
+  color: #1c6ef2;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: none;
+}
+
+.thread-replies button:hover {
+  background: #eaf1ff;
 }
