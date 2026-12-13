@@ -36,6 +36,8 @@ import Gallery from "./components/Gallery";
 import BubbleStorm from "./components/BubbleStorm";
 import { ChatPhone, CallPhone, BrowsePhone, NotifyPhone } from "./components/phone/index.jsx";
 import { PhotoArt } from "./components/phone/photoArt.js";
+import { CAMEO_ART, outfitArt } from "./data/characterArt.js";
+import { preloadImages } from "./lib/preload.js";
 import { HudButtons, StatMenu, StatGauge } from "./components/Hud";
 
 // 스타일은 아래 순서대로 쌓인다 (뒤 파일이 앞 파일의 규칙을 덮어쓴다)
@@ -352,6 +354,7 @@ function App() {
 
   function startGame() {
     requestRef.current += 1;
+    preloadImages(CAMEO_ART); // 지연·하윤 그림은 시작한 뒤 미리 불러 둔다
 
     setStats(INITIAL_STATS);
     setHistory([]);
@@ -409,6 +412,7 @@ function App() {
     if (choice.gift) {
       const item = shopList.find((o) => !gifted.includes(o.id));
       if (item) {
+        preloadImages(outfitArt(item.id));
         setGifted((prev) => [...prev, item.id]);
         setOutfit({ id: item.id, since: history.length, date: clock.date });
         setRecords((prev) => recordOutfit(prev, item.id));
@@ -590,6 +594,7 @@ function App() {
   function giftOutfit(id) {
     const item = outfitById(id);
     if (!item) return;
+    preloadImages(outfitArt(id)); // 다음 장면에서 입고 나올 그림을 미리 불러 둔다
     const at = { time: clock.time, date: clock.date };
     const first = !gifted.includes(id);
     phone.addSoyulMessages([{ who: "me", text: first ? `🎁 「${item.name}」 선물을 보냈어요` : `오늘은 「${item.name}」 입어 줄래?`, ...at }]);

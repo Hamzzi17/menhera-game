@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { sparkle } from "../art/shapes";
+import { hasArt } from "../data/characterArt";
 
 // 한소율: public/characters/<표정>.png 일러스트를 보여 준다.
 // 표정 전용 그림이 없으면 default.png 위에 표정 효과(눈물·땀·하트 등)를 얹는다.
@@ -57,7 +58,7 @@ function ImageFx({ expression }) {
 function Cameo({ who, expression }) {
   const [failed, setFailed] = useState({});
   if (who === "none") return null;
-  const src = [`/characters/${who}-${expression}.png`, `/characters/${who}.png`].find((c) => !failed[c]);
+  const src = [`/characters/${who}-${expression}.png`, `/characters/${who}.png`].find((c) => hasArt(c) && !failed[c]);
   if (!src) return null;
   return (
     <div className={`character cameo ${who}`}>
@@ -96,7 +97,8 @@ function Character({ expression = "normal", who = "soyul", outfit, seated }) {
     `/characters/${expression}.png`,
     "/characters/default.png",
   ];
-  const src = candidates.find((c) => !failed[c]);
+  // 실제로 있는 그림만 (없는 그림을 요청했다가 실패하는 동안 기다리지 않도록)
+  const src = candidates.find((c) => hasArt(c) && !failed[c]);
   // 표정 전용 그림이 있으면 그림 자체가 표정을 담고 있으므로 효과를 덧그리지 않는다.
   const isFallback = src === "/characters/default.png";
 
