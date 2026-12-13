@@ -73,7 +73,7 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
         {/* 버튼 글자는 그대로 두고(버튼 크기가 바뀌지 않게) 진행 상황은 아래 한 줄로 */}
         {!loaded.done && (
           <div className="title-loading" role="status">
-            <span>그림을 불러오는 중… {percent}%</span>
+            <span>소율이를 불러오는 중… {percent}%</span>
             <span className="title-loading-bar"><span style={{ width: `${percent}%` }} /></span>
           </div>
         )}
