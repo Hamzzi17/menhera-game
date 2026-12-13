@@ -2,8 +2,8 @@ import { useState } from "react";
 import { sparkle } from "../art/shapes";
 import { hasArt } from "../data/characterArt";
 
-// 한소율: public/characters/<표정>.png 일러스트를 보여 준다.
-// 표정 전용 그림이 없으면 default.png 위에 표정 효과(눈물·땀·하트 등)를 얹는다.
+// 한소율: public/characters/<표정>.webp 일러스트를 보여 준다.
+// 표정 전용 그림이 없으면 default.webp 위에 표정 효과(눈물·땀·하트 등)를 얹는다.
 
 // 이미지 효과: 직접 그린 일러스트 위에 표정별 이펙트(눈물·땀·하트 등)를 얹는다.
 function ImageFx({ expression }) {
@@ -53,12 +53,12 @@ function ImageFx({ expression }) {
   );
 }
 
-// 소율이가 아닌 사람이 화면에 있을 때: public/characters/<이름>-<표정>.png → public/characters/<이름>.png
-// (예: jiyeon-happy.png, jiyeon.png) 그림이 없으면 아무도 그리지 않는다 (대사창의 이름으로 누가 말하는지 알 수 있다)
+// 소율이가 아닌 사람이 화면에 있을 때: public/characters/<이름>-<표정>.webp → public/characters/<이름>.webp
+// (예: jiyeon-happy.webp, jiyeon.webp) 그림이 없으면 아무도 그리지 않는다 (대사창의 이름으로 누가 말하는지 알 수 있다)
 function Cameo({ who, expression }) {
   const [failed, setFailed] = useState({});
   if (who === "none") return null;
-  const src = [`/characters/${who}-${expression}.png`, `/characters/${who}.png`].find((c) => hasArt(c) && !failed[c]);
+  const src = [`/characters/${who}-${expression}.webp`, `/characters/${who}.webp`].find((c) => hasArt(c) && !failed[c]);
   if (!src) return null;
   return (
     <div className={`character cameo ${who}`}>
@@ -78,10 +78,10 @@ function Cameo({ who, expression }) {
 // 선물한 옷의 그림은 표정이 몇 개뿐이라, 비슷한 표정의 그림을 대신 쓴다
 const OUTFIT_ALIAS = { cute: "shy", lovesick: "shy", annoyed: "angry" };
 
-// 표정별 이미지 후보: public/characters/<표정>.png → public/characters/default.png
+// 표정별 이미지 후보: public/characters/<표정>.webp → public/characters/default.webp
 // who: 화면에 있는 사람 (기본 소율이. "none" 이면 아무도 없는 장면)
 // outfit: 선물한 옷을 입고 있으면 그 옷의 그림을 먼저 쓴다 (data/outfits.js)
-// seated: 앉아 있는 장면이면 그 옷의 앉은 그림(seated.png)을 기본 그림보다 먼저 쓴다
+// seated: 앉아 있는 장면이면 그 옷의 앉은 그림(seated.webp)을 기본 그림보다 먼저 쓴다
 function Character({ expression = "normal", who = "soyul", outfit, seated }) {
   const [failed, setFailed] = useState({});
 
@@ -89,18 +89,18 @@ function Character({ expression = "normal", who = "soyul", outfit, seated }) {
 
   const candidates = [
     ...(outfit ? [
-      `/characters/outfits/${outfit}/${expression}.png`,
-      ...(OUTFIT_ALIAS[expression] ? [`/characters/outfits/${outfit}/${OUTFIT_ALIAS[expression]}.png`] : []),
-      ...(seated ? [`/characters/outfits/${outfit}/seated.png`] : []),
-      `/characters/outfits/${outfit}/default.png`,
+      `/characters/outfits/${outfit}/${expression}.webp`,
+      ...(OUTFIT_ALIAS[expression] ? [`/characters/outfits/${outfit}/${OUTFIT_ALIAS[expression]}.webp`] : []),
+      ...(seated ? [`/characters/outfits/${outfit}/seated.webp`] : []),
+      `/characters/outfits/${outfit}/default.webp`,
     ] : []),
-    `/characters/${expression}.png`,
-    "/characters/default.png",
+    `/characters/${expression}.webp`,
+    "/characters/default.webp",
   ];
   // 실제로 있는 그림만 (없는 그림을 요청했다가 실패하는 동안 기다리지 않도록)
   const src = candidates.find((c) => hasArt(c) && !failed[c]);
   // 표정 전용 그림이 있으면 그림 자체가 표정을 담고 있으므로 효과를 덧그리지 않는다.
-  const isFallback = src === "/characters/default.png";
+  const isFallback = src === "/characters/default.webp";
 
   return (
     <div className={`character ${expression}`}>

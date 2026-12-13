@@ -3,7 +3,10 @@ import { ENDINGS } from "../data/endings";
 import Background from "../art/Backgrounds";
 import Character from "./Character";
 import { SoundToggle } from "./Hud";
-import { SOYUL_BASE_ART } from "../data/characterArt";
+import { CAMEO_ART, SOYUL_BASE_ART } from "../data/characterArt";
+
+// 시작 전에 불러 둘 그림: 소율이 표정들과 지연·하윤
+const START_ART = [...SOYUL_BASE_ART, ...CAMEO_ART];
 import { preloadImages } from "../lib/preload";
 
 // 소율이 그림을 다 불러오지 못해도 이만큼 기다리면 시작할 수 있게 한다 (느린 연결에서 막히지 않도록)
@@ -12,13 +15,13 @@ const PRELOAD_TIMEOUT_MS = 12000;
 function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
   const unlocked = Object.keys(records.endings).length;
 
-  // 게임을 시작하기 전에 소율이 표정 그림을 미리 불러 둔다
-  const [loaded, setLoaded] = useState({ n: 0, total: SOYUL_BASE_ART.length, done: false });
+  // 게임을 시작하기 전에 소율이 표정 그림과 지연·하윤 그림을 미리 불러 둔다
+  const [loaded, setLoaded] = useState({ n: 0, total: START_ART.length, done: false });
   useEffect(() => {
     let alive = true;
     const finish = () => alive && setLoaded((s) => ({ ...s, done: true }));
     const timer = setTimeout(finish, PRELOAD_TIMEOUT_MS);
-    preloadImages(SOYUL_BASE_ART, (n, total) => alive && setLoaded((s) => ({ ...s, n, total }))).then(finish);
+    preloadImages(START_ART, (n, total) => alive && setLoaded((s) => ({ ...s, n, total }))).then(finish);
     return () => { alive = false; clearTimeout(timer); };
   }, []);
   const percent = loaded.total ? Math.round((loaded.n / loaded.total) * 100) : 100;
@@ -70,7 +73,7 @@ function Title({ records, aiMode, onToggleAi, onStart, onGallery }) {
         {/* 버튼 글자는 그대로 두고(버튼 크기가 바뀌지 않게) 진행 상황은 아래 한 줄로 */}
         {!loaded.done && (
           <div className="title-loading" role="status">
-            <span>소율이를 불러오는 중… {percent}%</span>
+            <span>그림을 불러오는 중… {percent}%</span>
             <span className="title-loading-bar"><span style={{ width: `${percent}%` }} /></span>
           </div>
         )}

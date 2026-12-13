@@ -1,8 +1,8 @@
 // 소율이에게 선물할 수 있는 옷 (폰의 「선물하기」 앱)
 //
 //   public/outfits/<id>.png                       선물하기 앱에 보이는 옷 그림
-//   public/characters/outfits/<id>/default.png    그 옷을 입은 소율이 (소율이 기본 그림과 같은 714×1000)
-//   public/characters/outfits/<id>/<표정>.png      (있으면) 표정별 그림 (shy·angry 가 있으면 cute·lovesick·annoyed 도 그것을 쓴다)
+//   public/characters/outfits/<id>/default.webp    그 옷을 입은 소율이 (소율이 기본 그림과 같은 714×1000)
+//   public/characters/outfits/<id>/<표정>.webp      (있으면) 표정별 그림 (shy·angry 가 있으면 cute·lovesick·annoyed 도 그것을 쓴다)
 //
 //   ready    준비된 옷만 앱에 보인다
 //   late     토요일 데이트의 영화관·고양이 카페를 지난 뒤(또는 그다음 날부터) 앱에 나온다.
@@ -35,7 +35,7 @@ export const OUTFITS = [
     desc: "핑크 블라우스에 검은 프릴 스커트",
     ready: true,
     late: true,
-    thumb: "/characters/outfits/jirai/wardrobe.png", // 옷장에서는 옷이 잘 보이는 그림으로
+    thumb: "/characters/outfits/jirai/wardrobe.webp", // 옷장에서는 옷이 잘 보이는 그림으로
     intro: {
       note: "소율이는 내가 선물한 핑크 블라우스에 검은 프릴 스커트를 입고 있었다.",
       line: ["shy", "오빠가 선물해 준 옷 입고 왔어! 리본도 맞춰 달았다? 오빠 눈에 제일 예뻐 보였으면 좋겠어."],

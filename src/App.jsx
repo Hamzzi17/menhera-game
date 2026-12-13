@@ -36,7 +36,7 @@ import Gallery from "./components/Gallery";
 import BubbleStorm from "./components/BubbleStorm";
 import { ChatPhone, CallPhone, BrowsePhone, NotifyPhone } from "./components/phone/index.jsx";
 import { PhotoArt } from "./components/phone/photoArt.js";
-import { CAMEO_ART, outfitArt } from "./data/characterArt.js";
+import { outfitArt } from "./data/characterArt.js";
 import { preloadImages } from "./lib/preload.js";
 import { HudButtons, StatMenu, StatGauge } from "./components/Hud";
 
@@ -354,7 +354,6 @@ function App() {
 
   function startGame() {
     requestRef.current += 1;
-    preloadImages(CAMEO_ART); // 지연·하윤 그림은 시작한 뒤 미리 불러 둔다
 
     setStats(INITIAL_STATS);
     setHistory([]);
