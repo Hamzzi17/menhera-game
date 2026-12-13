@@ -66,9 +66,9 @@ export function CallPhone({ clock, contactId = "soyul", phase, canDecline, ringK
 // onSendPhoto(id): 소율이 대화방에서 사진을 보낼 수 있을 때만 준다 (카톡·전화 장면 중에는 없음)
 // onPick(id) / onCancelPick: 사진 고르기 화면으로 열었을 때
 // pending: 대화방별로 지금 답장할 수 있는 메시지 { jiyeon: 메시지, … }, onReply(who, 답장 번호)
-// gifted / wearing / onGift: 「선물하기」 앱 (선물한 옷, 입고 있는 옷, 선물 보내기)
+// gifted / outfits / wearing / onGift: 「선물하기」 앱 (선물한 옷, 지금 선물할 수 있는 옷, 입고 있는 옷, 선물 보내기)
 export function BrowsePhone({
-  clock, initial, threads, unread, calls, photos, pending = {}, gifted = [], wearing = null,
+  clock, initial, threads, unread, calls, photos, pending = {}, gifted = [], outfits, wearing = null,
   onReadThread, onReadCalls, onSendPhoto, onPick, onCancelPick, onReply, onGift, onClose,
 }) {
   // 어느 앱을 보고 있는지: home | messages | thread:<id> | calls | notes | note | photos | pick | attach
@@ -96,6 +96,7 @@ export function BrowsePhone({
     screen = (
       <GiftApp
         gifted={gifted}
+        items={outfits}
         wearing={wearing}
         onGift={onGift ? (id) => { onGift(id); setApp("thread:soyul"); } : undefined}
         onBack={() => setApp("home")}

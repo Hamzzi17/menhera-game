@@ -5,6 +5,8 @@
 //   public/characters/outfits/<id>/<표정>.png      (있으면) 표정별 그림 (shy·angry 가 있으면 cute·lovesick·annoyed 도 그것을 쓴다)
 //
 //   ready    준비된 옷만 앱에 보인다
+//   late     토요일 데이트의 영화관·고양이 카페를 지난 뒤(또는 그다음 날부터) 앱에 나온다.
+//            그 두 곳의 사진은 처음 입던 옷과 니트 사진만 있어서, 그 전에는 니트만 선물할 수 있다.
 //   thumb    (있으면) 「소율이의 옷장」에 보일 그림
 //   wornArt  false 면 입은 그림이 아직 없다: 입어도 소율이 기본 그림으로 보이고, 옷장에는 선물하기 앱의 옷 그림이 보인다
 //   reply    선물을 받은 소율이의 답장, delta: 처음 선물했을 때 바뀌는 수치
@@ -32,7 +34,8 @@ export const OUTFITS = [
     name: "리본 블라우스 & 프릴 스커트",
     desc: "핑크 블라우스에 검은 프릴 스커트",
     ready: true,
-    thumb: "/characters/outfits/jirai/angry.png", // 옷장에서는 옷이 잘 보이는 그림으로
+    late: true,
+    thumb: "/characters/outfits/jirai/wardrobe.png", // 옷장에서는 옷이 잘 보이는 그림으로
     intro: {
       note: "소율이는 내가 선물한 핑크 블라우스에 검은 프릴 스커트를 입고 있었다.",
       line: ["shy", "오빠가 선물해 준 옷 입고 왔어! 리본도 맞춰 달았다? 오빠 눈에 제일 예뻐 보였으면 좋겠어."],
@@ -46,7 +49,7 @@ export const OUTFITS = [
     name: "오버핏 집업 & 플리츠 스커트",
     desc: "보라색 줄무늬가 들어간 검은 집업",
     ready: true,
-    wornArt: false, // 입은 그림을 다시 만들 때까지 소율이 기본 그림으로 보인다
+    late: true,
     intro: {
       note: "소율이는 내가 선물한 검은 오버핏 집업을 어깨에 걸치고 있었다.",
       line: ["shy", "오빠가 사 준 집업 입고 왔어. 소매가 길어서 손이 쏙 숨어ㅎㅎ ...오빠가 잡아 줘야 꺼내 줄 거야."],
@@ -60,7 +63,7 @@ export const OUTFITS = [
     name: "크림 코트 & 퍼 머플러",
     desc: "크림색 코트에 분홍 퍼 머플러",
     ready: true,
-    wornArt: false, // 입은 그림을 다시 만들 때까지 소율이 기본 그림으로 보인다
+    late: true,
     intro: {
       note: "소율이는 내가 선물한 크림색 코트에 분홍 퍼 머플러를 두르고 있었다.",
       line: ["shy", "오빠가 선물해 준 코트 입고 왔어. 머플러가 너무 포근해서... 오빠한테 안겨 있는 것 같아."],
@@ -74,6 +77,7 @@ export const OUTFITS = [
     name: "보우 블라우스 & 롱스커트",
     desc: "하늘색 리본 블라우스에 검은 롱스커트",
     ready: true,
+    late: true,
     intro: {
       note: "소율이는 내가 선물한 하늘색 리본 블라우스에 검은 롱스커트를 입고 있었다. 평소보다 조금 어른스러워 보였다.",
       line: ["shy", "오빠가 사 준 블라우스 입었어. ...나 오늘 좀 어른스러워 보여? 오빠 회사 사람들보다 예뻐?"],
@@ -91,4 +95,11 @@ export const BASE_OUTFIT = { id: "base", name: "리본 블라우스 & 점퍼스�
 export const WARDROBE_SIZE = 6;
 
 export const outfitById = (id) => OUTFITS.find((o) => o.id === id);
-export const shopOutfits = () => OUTFITS.filter((o) => o.ready);
+// lateOpen: 영화관·고양이 카페를 지났는지 (App 의 lateOutfitsOpen)
+export const shopOutfits = (lateOpen = true) => OUTFITS.filter((o) => o.ready && (!o.late || lateOpen));
+
+// 늦게 나오는 옷이 앱에 들어오는 때: 이 사건을 지났거나, 토요일 데이트(12월 6일) 다음 날부터
+export const LATE_AFTER = ["movie_event", "cafe_event"];
+const LATE_DAY = 1206;
+const dayKey = (date) => { const m = /(\d+)월 (\d+)일/.exec(date ?? ""); return m ? Number(m[1]) * 100 + Number(m[2]) : 0; };
+export const lateOutfitsOpen = (passedEvents, date) => passedEvents.some((id) => LATE_AFTER.includes(id)) || dayKey(date) > LATE_DAY;

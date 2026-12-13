@@ -4,7 +4,7 @@ import story from "./data/story.js";
 import { endingById, getEnding } from "./data/endings.js";
 import { ADDICTED_AFTER, newTitleAt, newSpecialTitles } from "./data/titles.js";
 import { SENT_FLAG, photoById, photosAt } from "./data/photos.js";
-import { outfitById, shopOutfits } from "./data/outfits.js";
+import { lateOutfitsOpen, outfitById, shopOutfits } from "./data/outfits.js";
 import { CONTACTS } from "./data/contacts.js";
 import { answerOf, arrivingTexts, bubblesOf, pendingText, replyEffect } from "./lib/texts.js";
 
@@ -140,6 +140,9 @@ function App() {
   // 소율이와 마주 보고 있는 장면 (카톡·전화가 아니고, 소율이가 화면에 있는 장면)
   const inPerson = !withPhone && (!current.cast || current.cast === "soyul") && current.bg !== "darkroom" && !current.endingCheck;
 
+  // 선물하기 앱에 있는 옷 (영화관·고양이 카페를 지나면 나머지 옷도 들어온다)
+  const shopList = shopOutfits(lateOutfitsOpen(history.map((h) => h.event), clock.date));
+
   // 소율이가 지금 입고 있는 선물받은 옷: 선물한 뒤 외출 준비를 하고 나오는 장면(dressUp)이나 다음 날부터 입는다
   // (선택지에 대한 반응이 떠 있는 동안은 아직 그 사건 안이다: 100일 선물을 받은 그 자리에서 갈아입지 않도록)
   const afterGift = outfit && history.length > outfit.since
@@ -153,7 +156,7 @@ function App() {
     ...flags,
     ...(worn ? ["wearing", `wearing:${worn}`] : []),
     ...(gifted.length ? ["gifted"] : []),
-    ...(shopOutfits().every((o) => gifted.includes(o.id)) ? ["gift:all"] : []),
+    ...(shopList.every((o) => gifted.includes(o.id)) ? ["gift:all"] : []),
   ];
   // 선물한 옷을 처음 입고 나온 장면: 옷 이야기를 첫 줄 뒤에 덧붙인다 (사건이 직접 다루면 outfitIntro: false)
   //  - 마주 보는 장면: 나레이션 + 소율이의 말, 소율이와의 카톡(폭주 장면 제외): 소율이의 카톡
@@ -404,7 +407,7 @@ function App() {
     const newFlags = applyFlag(flags, choice);
     // 옷을 선물하는 선택지 (100일 선물): 아직 선물하지 않은 옷 하나를 건넨다. 다음 날부터 입는다
     if (choice.gift) {
-      const item = shopOutfits().find((o) => !gifted.includes(o.id));
+      const item = shopList.find((o) => !gifted.includes(o.id));
       if (item) {
         setGifted((prev) => [...prev, item.id]);
         setOutfit({ id: item.id, since: history.length, date: clock.date });
@@ -819,6 +822,7 @@ function App() {
             photos={photos}
             pending={pending}
             gifted={gifted}
+            outfits={shopList}
             wearing={outfit?.id ?? null}
             onGift={canSendPhoto ? giftOutfit : undefined}
             onReply={canReply ? replyText : undefined}

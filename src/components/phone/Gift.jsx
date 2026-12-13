@@ -2,8 +2,8 @@ import { shopOutfits } from "../../data/outfits.js";
 
 // 「선물하기」 앱: 소율이에게 옷을 선물한다 (선물하면 다음 장면부터 그 옷을 입는다)
 // onGift 가 없으면(카톡·전화 장면 중 등) 둘러보기만 할 수 있다
-export default function GiftApp({ gifted, wearing, onGift, onBack }) {
-  const items = shopOutfits();
+// items: 지금 선물할 수 있는 옷 (App 이 정한다. 없으면 모든 옷)
+export default function GiftApp({ gifted, wearing, items = shopOutfits(), onGift, onBack }) {
 
   return (
     <div className="ios-app list gift">
