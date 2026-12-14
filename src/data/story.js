@@ -316,7 +316,9 @@ const story = {
     S("shy", "오빠가 준 옷 입고 왔어! 어때? 거울 앞에서 백 번은 돌아봤어.", { if: { hasFlags: ["wearing:knit"], lacksFlags: ["peek"] } }),
     S("happy", "그래서 오늘 어디 갈 거야? 오빠가 정해줘도 돼!", { if: { lacksFlags: ["soyul_pick", "peek"] } }),
     S("normal", "...아무튼! 오늘은 데이트니까 기분 풀래. 어디 갈 거야? 오빠가 정해 줘.", { if: { hasFlags: ["peek"], lacksFlags: ["soyul_pick"] } }),
-    S("happy", "오늘 고양이 카페 가기로 했지? 아침부터 엄청 기대했어! ...근데 오빠가 딴 데 가고 싶으면 말해 줘.", { if: { hasFlags: ["soyul_pick"] } }),
+    S("happy", "오늘 고양이 카페 가기로 했지? 아침부터 엄청 기대했어! ...근데 오빠가 딴 데 가고 싶으면 말해 줘.", { if: { hasFlags: ["soyul_pick"], lacksFlags: ["peek"] } }),
+    // 폰을 보고 따진 직후라 들뜬 말 대신 살짝 삐친 말투로
+    S("normal", "...아무튼. 고양이 카페는 갈 거지? 오늘 그거 하나 보고 나온 건데.", { if: { hasFlags: ["soyul_pick", "peek"] } }),
   ], [
     C("🐱 고양이 카페에 가자.", "cafe_event", 4, 0, -3),
     C("🎬 영화 보러 가자.", "movie_event", 3, 0, 0, "movie"),
@@ -331,7 +333,8 @@ const story = {
   // ---- 고양이 카페 ----
   cafe_event: ev("SAT · 고양이 카페", "cafe", [
     N("고양이 카페는 주말이라 사람이 많았다. 소율이는 입구에서부터 눈을 반짝였다."),
-    S("happy", "오빠가 내가 가고 싶다는 데 와 줬다! 오늘 진짜 최고야♡", { if: { hasFlags: ["soyul_pick"] } }),
+    S("happy", "오빠가 내가 가고 싶다는 데 와 줬다! 오늘 진짜 최고야♡", { if: { hasFlags: ["soyul_pick"], lacksFlags: ["peek"] } }),
+    S("shy", "...고양이 보니까 기분 좀 풀린다.", { if: { hasFlags: ["peek"] } }),
     S("cute", "오빠 봐봐, 저 고양이 눈 오빠 닮았어. 도도해서 말도 안 들을 것 같은 눈."),
     N("소율이가 간식 스틱을 들고 고양이 앞에 앉았다. 그런데 고양이는 소율이 대신 내 무릎 위로 올라왔다."),
     S("sad", "...왜 오빠한테만 가? 나 고양이한테 질투나..."),
