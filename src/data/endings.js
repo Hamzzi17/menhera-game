@@ -111,6 +111,14 @@ export const ENDINGS = [
     hint: "답장 없는 밤이 이어진다면…?",
   },
   {
+    // 100일 선물로 받은 인형 키링을 달고 다녔고(keyring), 집착과 불안이 함께 높을 때
+    id: "keyring",
+    when: { hasFlags: ["keyring"], obsessionGte: 60, anxietyGte: 35 },
+    title: "🧸 Bad Ending: 소율이를 닮은 인형",
+    text: "가방에 달린 인형 키링의 바늘땀 사이로 작은 초록 불빛이 깜빡였다. 실밥을 뜯자 손톱만 한 위치추적기가 나왔다. 그날 밤 소율이에게서 카톡이 왔다. '오빠, 왜 갑자기 위치가 안 떠? ...인형 아프게 하지 마.'",
+    hint: "100일 선물을 늘 가방에 달고 다닌다면…?",
+  },
+  {
     id: "codependent",
     when: { obsessionGte: 60, anxietyGte: 25 },
     title: "💞 Ending: 서로가 서로의 불안",
@@ -176,6 +184,7 @@ export const ENDING_LOOK = {
   captive:     { bg: "room",       face: "yandere" },
   obsession:   { bg: "night",      face: "yandere" },
   blocked:     { bg: "chat",       face: "cry" },
+  keyring:     { bg: "night",      face: "yandere" },
   codependent: { bg: "rain",       face: "sad" },
   counsel:     { bg: "home",       face: "shy" },
   happy:       { bg: "park",       face: "happy" },
