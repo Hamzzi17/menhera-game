@@ -14,6 +14,7 @@ test("메시지: 보낸 사람·도착 사건·이어지는 메시지가 모두 
     assert.ok(CONTACTS[t.who], `${t.id}: 연락처에 없는 사람 ${t.who}`);
     for (const at of t.at == null ? [] : [t.at].flat()) assert.ok(story[at], `${t.id}: 없는 사건 ${at}`);
     if (t.seen) assert.ok(story[t.seen], `${t.id}: 없는 사건 ${t.seen}`);
+    if (t.unseen) assert.ok(story[t.unseen], `${t.id}: 없는 사건 ${t.unseen}`);
     for (const r of t.replies) {
       assert.ok(r.text, `${t.id}: 빈 답장`);
       if (r.answer && typeof r.answer !== "string") assert.ok(textById(r.answer.text), `${t.id}: 없는 메시지 ${r.answer.text}`);
@@ -28,10 +29,10 @@ test("메시지는 정해진 사건·대사에 한 번만 도착한다", () => {
   // 영화관 알림은 세 번째 대사에서
   assert.deepEqual(arrivingTexts({ ...base, eventId: "movie_event", line: 1, delivered: [] }), []);
   assert.deepEqual(arrivingTexts({ ...base, eventId: "movie_event", line: 3, delivered: [] }).map((t) => t.id), ["j3"]);
-  // 회사 앞에서 소율이를 만난 날에만 오는 메시지
-  const atDateEnd = (visited) => arrivingTexts({ ...base, visited, eventId: "date_end", line: 0, delivered: [] }).map((t) => t.id);
-  assert.ok(!atDateEnd(new Set()).includes("j4"));
-  assert.ok(atDateEnd(new Set(["coworker_event"])).includes("j4"));
+  // 회사 앞에서 지연 씨를 마주친 날은 약속 장소에서 다른 메시지(j2c)가 온다
+  const atPlan = (visited) => arrivingTexts({ ...base, visited, eventId: "weekend_plan", line: 0, delivered: [] }).map((t) => t.id);
+  assert.deepEqual(atPlan(new Set(["start"])), ["j2"]);
+  assert.deepEqual(atPlan(new Set(["start", "coworker_event"])), ["j2c"]);
   // 선을 그은 뒤에는 오지 않는다
   assert.deepEqual(arrivingTexts({ ...base, flags: ["jiyeon_line"], eventId: "weekend_plan", line: 0, delivered: [] }), []);
 });

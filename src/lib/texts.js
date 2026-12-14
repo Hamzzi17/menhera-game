@@ -15,6 +15,7 @@ export function arrivingTexts({ eventId, line, stats, flags, visited, delivered 
     && (t.line ?? 0) <= line
     && !delivered.includes(t.id)
     && (!t.seen || visited.has(t.seen))
+    && (!t.unseen || !visited.has(t.unseen))
     && (!t.if || matches(t.if, stats, flags)));
 }
 

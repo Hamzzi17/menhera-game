@@ -7,7 +7,7 @@ const BACKGROUNDS = {
   room:       { label: "🏠 소율의 방" },
   night:      { label: "🌙 새벽" },
   street:     { label: "🏢 회사 앞" },
-  plaza:      { label: "🚇 약속 장소" },
+  plaza:      { label: "🚇 역 앞 광장" },
   cafe:       { label: "🐱 고양이 카페" },
   movie:      { label: "🎬 영화관" },
   park:       { label: "🎢 놀이공원" },

@@ -6,6 +6,7 @@
 //   line     그 사건의 몇 번째 대사에서 오는지 (기본 0)
 //   if       도착 조건 (engine.matches 형식. 숨은 수치 jiyeon / hayoon / suspicion 도 쓸 수 있다)
 //   seen     이 사건을 지나왔을 때만 온다
+//   unseen   이 사건을 지나왔으면 오지 않는다
 //   text     메시지 (목록이면 여러 개가 연달아 온다. 소율이의 메시지처럼 답장이 없는 것도 있다)
 //   replies  답장 선택지. 아무것도 안 고르고 넘어가면 '읽씹'이다 (수치 변화 없음)
 //            { text, delta: { jiyeon, hayoon, suspicion, affection, … }, flag, answer }
@@ -30,12 +31,19 @@ export const TEXTS = [
     r("...다음부턴 그냥 깨워 주세요.", { jiyeon: -5 }, { answer: "넵! 😅" }),
   ]),
 
-  // 소율이와 데이트하러 만난 약속 장소에서
+  // 소율이와 데이트하러 만난 약속 장소에서 (회사 앞에서 지연 씨를 마주친 날은 j2c)
   T("j2", "jiyeon", "weekend_plan", "주말 잘 보내고 계세요? 저 회사 들렀다가 대리님 자리 화분에 물 주고 왔어요 🌱", [
     r("헉 감사해요 ㅎㅎ 지연 씨밖에 없네요", { jiyeon: 15, suspicion: 10 }, { flag: "j_warm2", answer: "ㅎㅎ 대리님 화분에 새잎 났더라고요 🌱 월요일에 보세요!" }),
     r("감사합니다! 좋은 주말 보내세요", { jiyeon: 5, suspicion: 3 }),
     r("주말엔 연락 안 주셔도 괜찮아요.", { jiyeon: -10 }, { flag: "jiyeon_line", answer: "아 넵! 죄송해요 😥" }),
-  ], { if: { lacksFlags: ["jiyeon_line"] } }),
+  ], { unseen: "coworker_event", if: { lacksFlags: ["jiyeon_line"] } }),
+
+  // 회사 앞에서 소율이와 함께 지연 씨를 마주친 날: 헤어진 뒤 바로 온다
+  T("j2c", "jiyeon", "weekend_plan", "대리님 아까 여자친구분이랑 계신데 제가 눈치 없이 말 걸었죠? 😅 혹시 저 실수한 거 없죠?", [
+    r("아뇨 전혀요. 오히려 제가 미안해요. 놀라셨죠?", { jiyeon: 10, suspicion: 5 }, { answer: "조금요 ㅎㅎ 근데 대리님이 미안하실 건 없죠!" }),
+    r("괜찮아요 ㅎㅎ", { jiyeon: 5 }),
+    r("네, 여자친구예요. 신경 쓰지 마세요.", { jiyeon: -10 }, { flag: "jiyeon_line", answer: "넵! 실례했습니다 🙇‍♀️" }),
+  ], { seen: "coworker_event", if: { lacksFlags: ["jiyeon_line"] } }),
 
   // 영화관에서, 소율이 바로 옆에서 울린다
   T("j3", "jiyeon", "movie_event", "다음 주 팀 회식 참석 체크해야 해서요~ 오실 거죠? 🙂", [
@@ -43,13 +51,6 @@ export const TEXTS = [
     r("네, 참석할게요", { jiyeon: 5, suspicion: 5 }),
     r("주말이라 월요일에 답드릴게요", { jiyeon: -5 }),
   ], { line: 3, if: { lacksFlags: ["jiyeon_line"] } }),
-
-  // 회사 앞에서 소율이를 만났던 날 밤
-  T("j4", "jiyeon", "date_end", "오늘 회사 앞에서 뵌 분... 여자친구분 맞죠? 저 혹시 실수한 거 없죠? 😅", [
-    r("아뇨 전혀요. 오히려 제가 미안해요. 놀라셨죠?", { jiyeon: 10, suspicion: 5 }, { answer: "조금요 ㅎㅎ 근데 대리님이 미안하실 건 없죠!" }),
-    r("괜찮아요 ㅎㅎ", { jiyeon: 5 }),
-    r("네, 여자친구예요. 신경 쓰지 마세요.", { jiyeon: -10 }, { flag: "jiyeon_line", answer: "넵! 실례했습니다 🙇‍♀️" }),
-  ], { seen: "coworker_event", if: { lacksFlags: ["jiyeon_line"] } }),
 
   // 지연 루트의 갈림길: 화요일 야근 (story.js 의 photo_event detour → overtime_event)
   T("j5", "jiyeon", "date_end", "아 맞다, 팀장님이 다음 주 발표 우리 둘이 준비하래요 😅 화요일 저녁에 같이 남으실 수 있어요?", [
@@ -59,7 +60,7 @@ export const TEXTS = [
   ], { line: 1, if: { jiyeonGte: 20, lacksFlags: ["jiyeon_line"] } }),
 
   // 소율이가 지연 씨에게 몰래 연락했다 (지연 씨와 마주 앉은 화요일 야근 중에는 오지 않고, 다음 날 저녁에 온다)
-  T("j6", "jiyeon", ["photo_event", "breakup_event"], "대리님... 혹시 소율 씨라는 분 아세요? 저한테 인스타 DM이 왔어요. 제 사진을 하나하나 캡처해서 보내셨는데... 괜찮으신 거죠?", [
+  T("j6", "jiyeon", "photo_event", "대리님... 혹시 소율 씨라는 분 아세요? 저한테 인스타 DM이 왔어요. 제 사진을 하나하나 캡처해서 보내셨는데... 괜찮으신 거죠?", [
     r("정말 죄송해요. 제가 얘기해 볼게요.", { jiyeon: 5, suspicion: 5 }),
     r("신경 쓰지 마세요. 별일 아니에요.", { jiyeon: 0, suspicion: 5 }),
     r("...지연 씨, 당분간 연락하지 말아요.", { jiyeon: -20 }, { flag: "jiyeon_line", answer: "...네. 알겠어요." }),

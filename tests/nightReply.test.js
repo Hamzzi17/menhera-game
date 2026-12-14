@@ -22,7 +22,7 @@ test("지연 씨와 마주 앉은 화요일 야근 중에는 지연 씨 카톡�
 });
 
 test("소율이가 지연 씨에게 DM 한 일은 다음 날 저녁에 온다", () => {
-  for (const eventId of ["photo_event", "breakup_event"]) {
-    assert.ok(arrivingTexts({ ...base, eventId }).some((t) => t.id === "j6"), eventId);
-  }
+  assert.ok(arrivingTexts({ ...base, eventId: "photo_event" }).some((t) => t.id === "j6"));
+  // 지연 씨가 고백한 직후 회사 앞에서 헤어지는 장면에는 오지 않는다
+  assert.ok(!arrivingTexts({ ...base, eventId: "breakup_event" }).some((t) => t.id === "j6"));
 });
