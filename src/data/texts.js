@@ -58,8 +58,8 @@ export const TEXTS = [
     r("낮에 최대한 끝내 봐요", { jiyeon: -10 }, { answer: "앗 넵 그게 낫겠네요!" }),
   ], { line: 1, if: { jiyeonGte: 20, lacksFlags: ["jiyeon_line"] } }),
 
-  // 소율이가 지연 씨에게 몰래 연락했다
-  T("j6", "jiyeon", ["overtime_event", "photo_event"], "대리님... 혹시 소율 씨라는 분 아세요? 저한테 인스타 DM이 왔어요. 제 사진을 하나하나 캡처해서 보내셨는데... 괜찮으신 거죠?", [
+  // 소율이가 지연 씨에게 몰래 연락했다 (지연 씨와 마주 앉은 화요일 야근 중에는 오지 않고, 다음 날 저녁에 온다)
+  T("j6", "jiyeon", ["photo_event", "breakup_event"], "대리님... 혹시 소율 씨라는 분 아세요? 저한테 인스타 DM이 왔어요. 제 사진을 하나하나 캡처해서 보내셨는데... 괜찮으신 거죠?", [
     r("정말 죄송해요. 제가 얘기해 볼게요.", { jiyeon: 5, suspicion: 5 }),
     r("신경 쓰지 마세요. 별일 아니에요.", { jiyeon: 0, suspicion: 5 }),
     r("...지연 씨, 당분간 연락하지 말아요.", { jiyeon: -20 }, { flag: "jiyeon_line", answer: "...네. 알겠어요." }),

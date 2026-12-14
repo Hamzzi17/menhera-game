@@ -6,6 +6,12 @@ export function parseClock(event) {
   return { date, time };
 }
 
+// 사람들이 자고 있을 시간 (새벽 1시~6시대): 소율이 말고는 이 시간에 보낸 답장에 바로 답하지 않는다
+export function isSleepingHour(hhmm) {
+  const h = Number((hhmm ?? "").split(":")[0]);
+  return Number.isFinite(h) && h >= 1 && h < 7 && /^\d/.test(hhmm ?? "");
+}
+
 export function addMinutes(hhmm, minutes) {
   const [h, m] = hhmm.split(":").map(Number);
   const t = (h * 60 + m + minutes) % (24 * 60);

@@ -12,7 +12,7 @@ import {
   INITIAL_STATS, applyChoice, applyFlag, choiceMood, declineCallStats, expressionAt, getLines,
   lineText, matches, reactionExpression, routeTo,
 } from "./lib/engine.js";
-import { formatTime, parseClock, stamp } from "./lib/clock.js";
+import { formatTime, parseClock, stamp, isSleepingHour } from "./lib/clock.js";
 import { labelFor } from "./art/Backgrounds";
 import { buildChatItems, itemsOf, lastSoyulText, stormItems } from "./lib/chat.js";
 import { fetchReaction } from "./lib/ai.js";
@@ -103,6 +103,7 @@ function App() {
   const [pendingPick, setPendingPick] = useState(null);     // 사진 선택지를 눌러 사진을 고르는 중 { choice, index }
   const [delivered, setDelivered] = useState([]);           // 이번 판에 받은 지연 씨·하윤이 등의 메시지 id (data/texts.js)
   const [giftTipSeen, setGiftTipSeen] = useState(false);  // 「옷을 선물할 수 있어요」 안내를 보고 폰을 열었는지
+  const [sleepy, setSleepy] = useState([]);                 // 새벽에 보낸 답장에 대한 지연 씨·하윤이의 답 (아침이 되면 온다)
   const [later, setLater] = useState([]);                   // 마주 보고 있을 때 보낸 사진·선물에 대한 소율이의 답장 (헤어진 뒤에 온다)
   const [gifted, setGifted] = useState([]);                 // 이번 판에 소율이에게 선물한 옷 id
   const [outfit, setOutfit] = useState(null);               // 입어 달라고 한 옷 { id, since: 그때까지 지나온 사건 수, date: 선물한 날 }
@@ -287,6 +288,22 @@ function App() {
   }, [later, inPerson, clock.date, clock.time, deliver, ending, withPhone, partner, isChat]);
 
 
+  // 새벽에 보낸 답장에 대한 답: 날이 밝은 장면에서 그 시각으로 온다
+  useEffect(() => {
+    if (!sleepy.length || ending || !clock.time || isSleepingHour(clock.time)) return;
+    for (const { who, answer } of sleepy) {
+      const at = { time: clock.time, date: clock.date };
+      if (answer.id) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setDelivered((prev) => [...prev, answer.id]);
+        deliver(who, bubblesOf(answer, at), { banner: !withPhone });
+      } else {
+        deliver(who, [{ who, text: answer.text, ...at }], { banner: !withPhone });
+      }
+    }
+    setSleepy([]);
+  }, [sleepy, ending, clock.time, clock.date, deliver, withPhone]);
+
   useEffect(() => { playRef.current = playId; }, [playId]);
 
   // 메시지 앱에서 답장했다: 숨은 수치가 바뀌고, 잠시 뒤 상대가 답한다
@@ -305,6 +322,13 @@ function App() {
 
     const answer = answerOf(reply);
     if (!answer) return;
+
+    // 새벽에 보낸 답장: 상대는 자고 있다. 아침(7시 이후)이 되어 다음 장면으로 넘어가면 답이 온다
+    if (who !== "soyul" && isSleepingHour(clock.time)) {
+      setSleepy((prev) => [...prev, { who, answer }]);
+      return;
+    }
+
     const play = playId;
     setTimeout(() => {
       if (playRef.current !== play) return;
@@ -366,6 +390,7 @@ function App() {
     setNewTitle(null);
     setPendingPick(null);
     setDelivered([]);
+    setSleepy([]);
     setGifted([]);
     setOutfit(null);
     setLater([]);
