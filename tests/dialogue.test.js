@@ -119,7 +119,11 @@ test("핸들러: 표정이 붙은 응답은 표정과 대사를 따로 돌려준
   const res = fakeRes();
   await handler(fakeReq({ choiceText: "🎬 영화 보러 가자.", nextPlace: "영화관" }), res);
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(JSON.parse(res.body), { text: "영화 좋아! 오빠 옆자리는 내 거야", expression: "happy" });
+  const body = JSON.parse(res.body);
+  assert.equal(body.text, "영화 좋아! 오빠 옆자리는 내 거야");
+  assert.equal(body.expression, "happy");
+  // 평가 스크립트가 비용을 계산할 수 있도록 토큰 사용량도 함께 돌려준다
+  assert.deepEqual(body.usage, { input_tokens: 120, output_tokens: 30 });
 });
 
 test("핸들러: '영화'처럼 한두 단어뿐인 대사는 보내지 않는다", async () => {

@@ -1,10 +1,11 @@
 // /api/dialogue 요청을 받아 Claude API를 호출하는 서버 쪽 코드.
 // API 키는 .env 의 ANTHROPIC_API_KEY 에서만 읽고, 브라우저로는 절대 내려보내지 않는다.
 
+import { readFileSync } from "node:fs";
 import { createRateLimiter } from "./rateLimit.mjs";
 import { filterLine } from "./safety.mjs";
 
-const SYSTEM_PROMPT = `너는 연애 시뮬레이션 게임 속 캐릭터 '한소율'이다.
+export const SYSTEM_PROMPT = `너는 연애 시뮬레이션 게임 속 캐릭터 '한소율'이다.
 소율은 애착이 강하고 불안해하며 질투가 많은 '멘헤라' 컨셉의 여자친구이고, 연인(플레이어)을 "오빠"라고 부른다.
 
 규칙:
@@ -152,6 +153,8 @@ export function createDialogueHandler(env, fetchImpl = fetch, options = {}) {
       perDay: Number(env.DAILY_CALL_LIMIT) || 500,
     });
   const log = options.log ?? ((entry) => console.log(JSON.stringify(entry)));
+  // 평가(eval/)에서 다른 버전의 시스템 프롬프트를 시험할 때만 쓴다. 배포 환경에서는 설정하지 않는다.
+  const systemPrompt = env.SYSTEM_PROMPT_FILE ? readFileSync(env.SYSTEM_PROMPT_FILE, "utf8") : SYSTEM_PROMPT;
 
   return async function handler(req, res) {
     const startedAt = Date.now();
@@ -197,7 +200,7 @@ export function createDialogueHandler(env, fetchImpl = fetch, options = {}) {
           // 한 줄 대사에는 생각이 필요 없으므로 끄고, 여유 있게 잡아서 대사가 중간에 잘리지 않게 한다.
           max_tokens: 1024,
           ...(model.startsWith("claude-haiku-5") ? { thinking: { type: "disabled" } } : {}),
-          system: SYSTEM_PROMPT,
+          system: systemPrompt,
           messages: [{ role: "user", content: buildUserMessage(body) }],
         }),
       });
@@ -213,6 +216,8 @@ export function createDialogueHandler(env, fetchImpl = fetch, options = {}) {
         inputTokens: data.usage?.input_tokens,
         outputTokens: data.usage?.output_tokens,
       };
+      // 응답에 실제로 쓰인 모델과 토큰 수 (평가 스크립트가 비용·모델을 확인한다)
+      const meta = { model: data.model, usage: data.usage };
 
       const raw = (data.content ?? [])
         .filter((block) => block.type === "text")
@@ -223,12 +228,12 @@ export function createDialogueHandler(env, fetchImpl = fetch, options = {}) {
       if (data.stop_reason === "max_tokens") {
         // 토큰 한도에 걸려 중간에 끊긴 대사("영화"처럼)는 보여 주지 않는다
         record(502, { reason: "truncated", ...usage });
-        return send(res, 502, { error: "truncated response" });
+        return send(res, 502, { error: "truncated response", ...meta });
       }
 
       if (!raw) {
         record(502, { reason: "empty", stopReason: data.stop_reason, ...usage });
-        return send(res, 502, { error: "empty response" });
+        return send(res, 502, { error: "empty response", ...meta });
       }
 
       const { expression, text: spoken } = parseReaction(raw);
@@ -237,17 +242,17 @@ export function createDialogueHandler(env, fetchImpl = fetch, options = {}) {
       if (!line) {
         // 걸러진 대사는 화면에 보내지 않는다. 클라이언트는 기본 대사로 이어간다.
         record(502, { reason: "filtered", ...usage });
-        return send(res, 502, { error: "filtered response" });
+        return send(res, 502, { error: "filtered response", raw, ...meta });
       }
 
       if (line.length < MIN_LINE_LENGTH) {
         // "영화"처럼 한두 단어뿐인 대사는 어색하므로 보내지 않는다. 클라이언트는 기본 진행으로 이어간다.
         record(502, { reason: "too short", ...usage });
-        return send(res, 502, { error: "too short" });
+        return send(res, 502, { error: "too short", ...meta });
       }
 
       record(200, usage);
-      return send(res, 200, expression ? { text: line, expression } : { text: line });
+      return send(res, 200, { text: line, ...(expression ? { expression } : {}), ...meta });
 
     } catch {
       record(502, { reason: "fetch failed" });
