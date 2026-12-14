@@ -151,7 +151,10 @@ function App() {
   const afterGift = outfit && history.length > outfit.since
     ? [...history.slice(outfit.since + 1).map((h) => h.event), ...(reaction ? [] : [currentId])]
     : [];
-  const worn = afterGift.some((id) => story[id].dressUp || parseClock(story[id]).date !== outfit.date) ? outfit.id : null;
+  // 새 옷을 아직 입기 전에는 그때까지 입던 선물받은 옷(prev)을 그대로 입고 있다
+  const worn = afterGift.some((id) => story[id].dressUp || parseClock(story[id]).date !== outfit.date)
+    ? outfit.id
+    : outfit?.prev ?? null;
 
   // 대사·선택지 조건에 쓰는 옷 표시: wearing(선물한 옷을 입고 있다), wearing:<옷 id>,
   // gifted(한 번이라도 선물했다), gift:all(선물할 수 있는 옷을 다 선물했다)
@@ -172,7 +175,12 @@ function App() {
   const introLines = !intro ? []
     : inPerson ? [{ s: "나레이션", t: intro.note }, { s: "한소율", e: intro.line[0], t: intro.line[1] }]
     : [{ s: "한소율", e: intro.chat[0], t: intro.chat[1] }];
-  const introAt = inPerson ? baseLines.findIndex((l) => l.s === "한소율") + 1 : 1;
+  // 소율이의 첫 대사가 장면의 마지막 대사(선택지가 답하는 말)면, 옷 이야기는 그 앞에 넣는다
+  // (예: 인생네컷 "첫 번째 포즈는 어떻게 하지?" 뒤에 옷 이야기가 오면 선택지가 엉뚱해 보인다)
+  const firstSoyul = inPerson ? baseLines.findIndex((l) => l.s === "한소율") : 0;
+  const introAt = firstSoyul < 0 ? 0
+    : firstSoyul === baseLines.length - 1 && firstSoyul > 0 ? firstSoyul
+    : firstSoyul + 1;
   const lines = introLines.length && introAt > 0
     ? [...baseLines.slice(0, introAt), ...introLines, ...baseLines.slice(introAt)]
     : baseLines;
@@ -438,7 +446,7 @@ function App() {
       if (item) {
         preloadImages(outfitArt(item.id));
         setGifted((prev) => [...prev, item.id]);
-        setOutfit({ id: item.id, since: history.length, date: clock.date });
+        setOutfit({ id: item.id, since: history.length, date: clock.date, prev: worn });
         setRecords((prev) => recordOutfit(prev, item.id));
       }
     }
@@ -624,7 +632,7 @@ function App() {
     phone.addSoyulMessages([{ who: "me", text: first ? `🎁 「${item.name}」 선물을 보냈어요` : `오늘은 「${item.name}」 입어 줄래?`, ...at }]);
     const reply = first ? item.reply : "오빠가 골라 준 옷이니까 당연하지~ 다음에 만날 때 입고 갈게♡";
     replySoyul(reply, at);
-    setOutfit({ id, since: history.length, date: clock.date });
+    setOutfit({ id, since: history.length, date: clock.date, prev: worn });
 
     if (!first) return;
     setGifted((prev) => [...prev, id]);

@@ -25,14 +25,14 @@ export const TEXTS = [
 
   // 소율이가 "회사 맞지? 볼펜 사진 보내 줘"라고 하는 그 시각에 온다
   T("j1", "jiyeon", "pen_event", "대리님 아까 회의 때 조셨죠 ㅋㅋㅋ 제가 팀장님 시선 막아 드렸어요 😎", [
-    r("ㅋㅋㅋ 들켰네요. 지연 씨 덕분에 살았어요ㅎㅎ", { jiyeon: 15, suspicion: 10 }, { flag: "j_warm1", answer: "다음엔 커피 한 잔이에요~ ☕" }),
+    r("ㅋㅋㅋ 들켰네요. 지연 씨 덕분에 살았어요ㅎㅎ", { jiyeon: 15, suspicion: 10 }, { flag: "j_warm1", answer: "고마우면 다음에 커피 한 잔 사 주세요~ ☕" }),
     r("앗 감사해요 ㅋㅋ", { jiyeon: 5, suspicion: 3 }, { answer: "ㅋㅋㅋ 별말씀을요!" }),
     r("...다음부턴 그냥 깨워 주세요.", { jiyeon: -5 }, { answer: "넵! 😅" }),
   ]),
 
   // 소율이와 데이트하러 만난 약속 장소에서
   T("j2", "jiyeon", "weekend_plan", "주말 잘 보내고 계세요? 저 회사 들렀다가 대리님 자리 화분에 물 주고 왔어요 🌱", [
-    r("헉 감사해요 ㅎㅎ 지연 씨밖에 없네요", { jiyeon: 15, suspicion: 10 }, { flag: "j_warm2", answer: "ㅎㅎ 월요일에 커피 사 주세요~" }),
+    r("헉 감사해요 ㅎㅎ 지연 씨밖에 없네요", { jiyeon: 15, suspicion: 10 }, { flag: "j_warm2", answer: "ㅎㅎ 대리님 화분에 새잎 났더라고요 🌱 월요일에 보세요!" }),
     r("감사합니다! 좋은 주말 보내세요", { jiyeon: 5, suspicion: 3 }),
     r("주말엔 연락 안 주셔도 괜찮아요.", { jiyeon: -10 }, { flag: "jiyeon_line", answer: "아 넵! 죄송해요 😥" }),
   ], { if: { lacksFlags: ["jiyeon_line"] } }),

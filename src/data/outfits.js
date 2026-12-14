@@ -35,7 +35,6 @@ export const OUTFITS = [
     desc: "핑크 블라우스에 검은 프릴 스커트",
     ready: true,
     late: true,
-    thumb: "/characters/outfits/jirai/wardrobe.webp", // 옷장에서는 옷이 잘 보이는 그림으로
     intro: {
       note: "소율이는 내가 선물한 핑크 블라우스에 검은 프릴 스커트를 입고 있었다.",
       line: ["shy", "오빠가 선물해 준 옷 입고 왔어! 리본도 맞춰 달았다? 오빠 눈에 제일 예뻐 보였으면 좋겠어."],
