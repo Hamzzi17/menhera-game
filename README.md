@@ -1,8 +1,39 @@
-# React + Vite
+# 불안형여친 한소율과의 하루
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+[![불안형여친 한소율과의 하루](public/og.png)](https://menhera-game.onrender.com)
 
-Currently, two official plugins are available:
+집착이 강한 여자친구 한소율과 연애하는 미소녀 연애 시뮬레이션입니다. 선택과 카톡 답장에 따라 호감도, 집착도, 불안도가 바뀌고 20개의 엔딩 중 하나로 끝납니다. AI 대사 모드를 켜면 소율이의 반응을 Claude가 그 자리에서 만듭니다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+**[플레이하기](https://menhera-game.onrender.com)** (오래 접속이 없었다면 처음 열 때 서버가 켜지는 시간이 걸립니다)
+
+| 선택지와 카톡 | 카톡 폭주 |
+|---|---|
+| ![휴대폰 카톡 화면과 선택지 세 개](docs/images/choices.webp) | ![화면을 뒤덮은 "오빠 어디야?" 말풍선](docs/images/storm.webp) |
+
+## 한눈에 보기
+
+- **규모:** 스토리 이벤트 50개, 엔딩 20개(히든 3개)
+- **기술:** React 19, Vite, Node.js 서버, Claude API, Render
+- **역할:** 1인 프로젝트입니다. 기획, 이야기, 캐릭터 말투와 규칙, 대사 점검과 배포 판단은 직접 했고, 코드는 Claude Code를 활용해 작성했습니다.
+
+## AI 대사 모드
+
+이야기와 수치는 게임이 정하고, 모델은 지금 장면에 맞는 한두 문장만 만듭니다. 서버는 금지어가 있거나 끊긴 대사를 걸러 내고, AI가 실패하면 미리 써 둔 진행으로 이어 갑니다. 코드는 [server/dialogueHandler.mjs](server/dialogueHandler.mjs)에 있습니다.
+
+## 캐붕 평가
+
+캐릭터가 설정을 깨는 대사를 하나씩 고치다 보니, 정말 나아졌는지 알기 어려웠습니다. 그래서 사례 26개로 대사를 만들고 다른 모델(Claude Sonnet 5.5)이 채점하는 평가를 만들었습니다.
+
+- **프롬프트의 예시 문장을 뺐습니다.** 모델이 예시를 거의 그대로 베끼고 있었습니다(세 장면 15번 중 14번). 예시를 빼니 베낀 대사가 없어졌고, 캐붕도 늘지 않았습니다.
+- **점수가 오른 프롬프트는 배포하지 않았습니다.** 통과율이 87%에서 92%로 올랐지만, 60건 규모에서는 오차 범위 안이었습니다.
+
+사례는 [eval/cases.md](eval/cases.md), 실행 코드는 [eval/run_eval.py](eval/run_eval.py)에 있습니다.
+
+## 실행하기
+
+```bash
+npm install
+npm run dev
+```
+
+AI 대사 모드까지 쓰려면 `.env.example`을 `.env`로 복사하고 `ANTHROPIC_API_KEY`를 넣습니다. 키가 없어도 게임은 진행됩니다.
